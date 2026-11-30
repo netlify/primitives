@@ -49,6 +49,12 @@ export interface CreateSandboxOptions {
   network?: NetworkPolicy
 
   /**
+   * Environment variables for every command in the sandbox, on top of the ones
+   * defined for the site. If a variable is in both, this one takes precedence.
+   */
+  env?: Record<string, string>
+
+  /**
    * A snapshot, or the ID of one, to start the sandbox from. The sandbox gets
    * the snapshot's disk size, so this can't be combined with `diskSize`.
    */
@@ -170,6 +176,7 @@ function createBody(options: CreateSandboxOptions): Record<string, unknown> {
     vcpus: options.vcpus,
     disk_size_mb: sizeInMB('diskSize', options.diskSize),
     network: options.network,
+    env: options.env,
     from_snapshot: typeof options.from === 'string' ? options.from : options.from?.id,
   }
 }
