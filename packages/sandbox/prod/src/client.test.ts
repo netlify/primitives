@@ -39,6 +39,17 @@ test('sends a network policy through verbatim', async () => {
 
 // Egress is open by default, so saying nothing has to send nothing rather than
 // an empty policy the API would read as a narrower one.
+test('sends the environment variables to set in the sandbox', async () => {
+  const fetch = mockFetch(json(payload, 201), json(payload, 200))
+  const env = { GITHUB_TOKEN: 'ghp_x', NODE_ENV: 'development' }
+
+  await client(fetch).create({ env })
+  await client(fetch).resolve('build', { env })
+
+  expect(callOf(fetch, 0).body.env).toStrictEqual(env)
+  expect(callOf(fetch, 1).body).toStrictEqual({ name: 'build', env })
+})
+
 test('sends no network field when none was asked for', async () => {
   const fetch = mockFetch(json(payload, 201))
 
