@@ -48,10 +48,7 @@ export interface CreateSandboxOptions {
   /** What the sandbox can reach on the network, and the secrets it can use there. */
   network?: NetworkPolicy
 
-  /**
-   * Environment variables for every command in the sandbox, on top of the ones
-   * defined for the site. If a variable is in both, this one takes precedence.
-   */
+  /** Environment variables for every command in the sandbox. */
   env?: Record<string, string>
 
   /**
