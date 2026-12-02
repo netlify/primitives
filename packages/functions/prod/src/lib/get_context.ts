@@ -1,8 +1,8 @@
-import type { Context } from '@netlify/types'
+import type { FunctionContext } from '@netlify/types'
 
 import { contextStore } from './context_store.js'
 
-export const getContext = (): Context => {
+export const getContext = (): FunctionContext => {
   const context = contextStore.getStore()?.context
 
   if (!context) {
