@@ -115,6 +115,15 @@ test('fetch returns a redirect from a private port rather than following it', as
   expect(fetch.mock.calls[2][1]?.redirect).toBe('manual')
 })
 
+test('fetch keeps redirect: error, which never follows a redirect', async () => {
+  const { fetch, sandbox } = await sandboxWith(json(privatePort), new Response('ok'))
+  const port = await sandbox.exposePort(8080)
+
+  await port.fetch('/', { redirect: 'error' })
+
+  expect(fetch.mock.calls[2][1]?.redirect).toBe('error')
+})
+
 test('a port the API refuses rejects with its error', async () => {
   const { sandbox } = await sandboxWith(
     json({ code: 400, message: 'port must be a number between 1024 and 65535' }, 400),

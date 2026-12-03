@@ -71,7 +71,7 @@ export class Sandbox {
     client: Client,
   ) {
     this.id = payload.id
-    this.name = payload.name
+    this.name = payload.name ?? ''
     this.siteID = payload.site_id
     this.hostname = payload.hostname
     this.memory = payload.memory_mb

@@ -56,7 +56,9 @@ export class Port {
     headers.set(TOKEN_HEADER, this.token)
 
     // We don't follow redirects, because fetch would send the token on to
-    // wherever they point.
-    return await this.#fetch(url.toString(), { ...init, headers, redirect: 'manual' })
+    // wherever they point. 'error' never follows one, so we keep it.
+    const redirect = init.redirect === 'error' ? 'error' : 'manual'
+
+    return await this.#fetch(url.toString(), { ...init, headers, redirect })
   }
 }
