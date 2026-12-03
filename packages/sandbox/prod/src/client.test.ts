@@ -50,6 +50,16 @@ test('sends the environment variables to set in the sandbox', async () => {
   expect(callOf(fetch, 1).body).toStrictEqual({ name: 'build', env })
 })
 
+test('sends whether the sandbox can use the AI Gateway', async () => {
+  const fetch = mockFetch(json(payload, 201), json(payload, 200))
+
+  await client(fetch).create({ aiGateway: true })
+  await client(fetch).resolve('build', { aiGateway: false })
+
+  expect(callOf(fetch, 0).body.ai_gateway).toBe(true)
+  expect(callOf(fetch, 1).body).toStrictEqual({ name: 'build', ai_gateway: false })
+})
+
 test('sends no network field when none was asked for', async () => {
   const fetch = mockFetch(json(payload, 201))
 

@@ -66,14 +66,35 @@ describe('getSandbox', () => {
     expect(sandbox.created).toBe(true)
   })
 
-  test('deleteSandbox deletes by name without resolving the sandbox first', async () => {
+  test('deleteSandbox deletes by name, using the ID the name maps to', async () => {
     const fetch = mockFetch(new Response(null, { status: 204 }))
 
-    await deleteSandbox('build', { fetch, siteID: payload.site_id, token: 'token' })
+    await deleteSandbox({ name: 'build' }, { fetch, siteID: payload.site_id, token: 'token' })
 
     expect(fetch).toHaveBeenCalledTimes(1)
-    expect(callOf(fetch, 0).url).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/build`)
+    expect(callOf(fetch, 0).url).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/8hbnsxdjgm`)
     expect(callOf(fetch, 0).method).toBe('DELETE')
+  })
+
+  test('deleteSandbox deletes by ID', async () => {
+    const fetch = mockFetch(new Response(null, { status: 204 }))
+
+    await deleteSandbox({ id: payload.id }, { fetch, siteID: payload.site_id, token: 'token' })
+
+    expect(callOf(fetch, 0).url).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/${payload.id}`)
+    expect(callOf(fetch, 0).method).toBe('DELETE')
+  })
+
+  test('deleteSandbox needs exactly one of a name or an ID', async () => {
+    const fetch = mockFetch()
+    const options = { fetch, siteID: payload.site_id, token: 'token' }
+    const call = (sandbox: unknown) => deleteSandbox(sandbox as { id: string }, options)
+
+    await expect(call({})).rejects.toMatchObject({ code: 'invalid_request' })
+    await expect(call({ name: 'build', id: payload.id })).rejects.toMatchObject({ code: 'invalid_request' })
+    await expect(call({ name: '' })).rejects.toMatchObject({ code: 'invalid_request' })
+    await expect(call('build')).rejects.toMatchObject({ code: 'invalid_request' })
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   test('takes the site and token from the environment', async () => {

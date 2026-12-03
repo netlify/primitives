@@ -1,10 +1,11 @@
 import { getEnvironmentContext, type ResolveContext } from './environment.js'
 import { MissingSandboxEnvironmentError, SandboxConfigMismatchError } from './error.js'
 import { type RequestOptions, HTTP_CREATED, sendJSON } from './request.js'
+import { Port } from './port.js'
 import { Sandbox } from './sandbox.js'
 import { sizeInMB, type Size } from './size.js'
 import { Snapshot } from './snapshot.js'
-import type { NetworkPolicy, SandboxPayload, SnapshotPayload } from './types.js'
+import type { NetworkPolicy, PortPayload, SandboxPayload, SnapshotPayload } from './types.js'
 
 const DEFAULT_API_URL = 'https://api.netlify.com'
 
@@ -48,10 +49,10 @@ export interface CreateSandboxOptions {
   /** What the sandbox can reach on the network, and the secrets it can use there. */
   network?: NetworkPolicy
 
-  /**
-   * Environment variables for every command in the sandbox, on top of the ones
-   * defined for the site. If a variable is in both, this one takes precedence.
-   */
+  /** Lets commands in the sandbox call models through the AI Gateway. Defaults to `false`. */
+  aiGateway?: boolean
+
+  /** Environment variables for every command in the sandbox. */
   env?: Record<string, string>
 
   /**
@@ -70,6 +71,17 @@ export interface SnapshotOptions {
    * sandbox from a snapshot counts as a use. Defaults to 30 days.
    */
   expiresAfterSeconds?: number
+
+  /** Cancels the request. */
+  signal?: AbortSignal
+}
+
+export interface ExposePortOptions {
+  /**
+   * Makes the port public, so anyone with its URL can open it. Ports are
+   * private by default, and only requests with the port's token get through.
+   */
+  public?: boolean
 
   /** Cancels the request. */
   signal?: AbortSignal
@@ -139,6 +151,15 @@ export class Client {
     return new Snapshot(payload, this)
   }
 
+  async exposePort(id: string, port: number, options: ExposePortOptions = {}): Promise<Port> {
+    const payload = await this.#request<PortPayload>(`/sandbox/${encodeURIComponent(id)}/ports`, {
+      body: { port, public: options.public ?? false },
+      signal: options.signal,
+    })
+
+    return new Port(payload, this.#fetch)
+  }
+
   async listSnapshots(options: { signal?: AbortSignal } = {}): Promise<Snapshot[]> {
     const payloads = await this.#request<SnapshotPayload[]>('/sandbox/snapshots', {
       method: 'GET',
@@ -176,6 +197,7 @@ function createBody(options: CreateSandboxOptions): Record<string, unknown> {
     vcpus: options.vcpus,
     disk_size_mb: sizeInMB('diskSize', options.diskSize),
     network: options.network,
+    ai_gateway: options.aiGateway,
     env: options.env,
     from_snapshot: typeof options.from === 'string' ? options.from : options.from?.id,
   }

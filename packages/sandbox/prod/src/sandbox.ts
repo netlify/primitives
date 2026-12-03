@@ -1,7 +1,8 @@
-import type { Client, SnapshotOptions } from './client.js'
+import type { Client, ExposePortOptions, SnapshotOptions } from './client.js'
 import { type Commands, type Shell, createCommands, createShell } from './commands.js'
 import type { ResolveContext } from './environment.js'
 import { createFiles, type Files } from './files.js'
+import type { Port } from './port.js'
 import { type RequestOptions, send, sendJSON } from './request.js'
 import type { Snapshot } from './snapshot.js'
 import type { SandboxPayload } from './types.js'
@@ -10,11 +11,14 @@ import type { SandboxPayload } from './types.js'
 const SANDBOX_API = '/.netlify/sandbox'
 
 export class Sandbox {
-  /**
-   * The sandbox's ID. A sandbox created with a name uses that name as its ID,
-   * and any other sandbox gets a generated one.
-   */
+  /** The sandbox's ID, which is 10 characters long. */
   readonly id: string
+
+  /**
+   * The name the sandbox was created with. It's an empty string when the
+   * sandbox was created without one.
+   */
+  readonly name: string
 
   /** The ID of the site the sandbox belongs to. */
   readonly siteID: string
@@ -67,6 +71,7 @@ export class Sandbox {
     client: Client,
   ) {
     this.id = payload.id
+    this.name = payload.name ?? ''
     this.siteID = payload.site_id
     this.hostname = payload.hostname
     this.memory = payload.memory_mb
@@ -100,6 +105,19 @@ export class Sandbox {
    */
   async snapshot(options: SnapshotOptions = {}): Promise<Snapshot> {
     return await this.#client.snapshot(this.id, options)
+  }
+
+  /**
+   * Gives a port in the sandbox a URL, so a server listening on it can take
+   * requests from outside. Ports are private unless you set `public`, and
+   * requests to a private port need its token. Asking for the same port again
+   * returns the same URL and token.
+   *
+   *     const port = await sandbox.exposePort(3000, { public: true })
+   *     console.log(port.url)
+   */
+  async exposePort(port: number, options: ExposePortOptions = {}): Promise<Port> {
+    return await this.#client.exposePort(this.id, port, options)
   }
 
   /** Deletes the sandbox at the end of an `await using` scope. */
