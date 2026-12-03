@@ -1,4 +1,4 @@
-export type { ClientOptions, CreateSandboxOptions, SnapshotOptions } from './client.js'
+export type { ClientOptions, CreateSandboxOptions, ExposePortOptions, SnapshotOptions } from './client.js'
 export type { CommandResult, Commands, RunOptions, Shell, ShellValue } from './commands.js'
 export {
   CommandError,
@@ -9,6 +9,7 @@ export {
 } from './error.js'
 export type { FileContents, FileEntry, Files, RemoveFileOptions, WriteFileOptions } from './files.js'
 export { createSandbox, deleteSandbox, getSandbox, type SandboxOptions } from './get_sandbox.js'
+export { Port } from './port.js'
 export { type OutputChunk, type PollOptions, Process } from './process.js'
 export { Sandbox } from './sandbox.js'
 export type { Size } from './size.js'

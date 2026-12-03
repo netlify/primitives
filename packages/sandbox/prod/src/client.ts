@@ -1,10 +1,11 @@
 import { getEnvironmentContext, type ResolveContext } from './environment.js'
 import { MissingSandboxEnvironmentError, SandboxConfigMismatchError } from './error.js'
 import { type RequestOptions, HTTP_CREATED, sendJSON } from './request.js'
+import { Port } from './port.js'
 import { Sandbox } from './sandbox.js'
 import { sizeInMB, type Size } from './size.js'
 import { Snapshot } from './snapshot.js'
-import type { NetworkPolicy, SandboxPayload, SnapshotPayload } from './types.js'
+import type { NetworkPolicy, PortPayload, SandboxPayload, SnapshotPayload } from './types.js'
 
 const DEFAULT_API_URL = 'https://api.netlify.com'
 
@@ -72,6 +73,17 @@ export interface SnapshotOptions {
   signal?: AbortSignal
 }
 
+export interface ExposePortOptions {
+  /**
+   * Makes the port public, so anyone with its URL can open it. Ports are
+   * private by default, and only requests with the port's token get through.
+   */
+  public?: boolean
+
+  /** Cancels the request. */
+  signal?: AbortSignal
+}
+
 export class Client {
   readonly #fetch: typeof globalThis.fetch
   readonly #options: ClientOptions
@@ -134,6 +146,15 @@ export class Client {
     })
 
     return new Snapshot(payload, this)
+  }
+
+  async exposePort(id: string, port: number, options: ExposePortOptions = {}): Promise<Port> {
+    const payload = await this.#request<PortPayload>(`/sandbox/${encodeURIComponent(id)}/ports`, {
+      body: { port, public: options.public ?? false },
+      signal: options.signal,
+    })
+
+    return new Port(payload, this.#fetch)
   }
 
   async listSnapshots(options: { signal?: AbortSignal } = {}): Promise<Snapshot[]> {
