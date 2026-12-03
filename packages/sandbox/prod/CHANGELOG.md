@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.6](https://github.com/netlify/primitives/compare/sandbox-v0.1.5...sandbox-v0.1.6) (2026-12-03)
+
+
+### Features
+
+* **sandbox:** accept environment variables when creating a sandbox ([#886](https://github.com/netlify/primitives/issues/886)) ([55680a5](https://github.com/netlify/primitives/commit/55680a52c6e9fb0ce9907894d86cfa5686f3ce1e))
+* **sandbox:** expose sandbox ports ([#890](https://github.com/netlify/primitives/issues/890)) ([1edea27](https://github.com/netlify/primitives/commit/1edea279efe8b3616b819caa0e5f166f32f3699f))
+
+
+### Bug Fixes
+
+* **sandbox:** update comment ([#889](https://github.com/netlify/primitives/issues/889)) ([202486f](https://github.com/netlify/primitives/commit/202486f464f45953e4f6d9e596137c698514d016))
+
 ## [0.1.5](https://github.com/netlify/primitives/compare/sandbox-v0.1.4...sandbox-v0.1.5) (2026-11-26)
 
 
