@@ -49,6 +49,9 @@ export interface CreateSandboxOptions {
   /** What the sandbox can reach on the network, and the secrets it can use there. */
   network?: NetworkPolicy
 
+  /** Lets commands in the sandbox call models through the AI Gateway. Defaults to `false`. */
+  aiGateway?: boolean
+
   /** Environment variables for every command in the sandbox. */
   env?: Record<string, string>
 
@@ -194,6 +197,7 @@ function createBody(options: CreateSandboxOptions): Record<string, unknown> {
     vcpus: options.vcpus,
     disk_size_mb: sizeInMB('diskSize', options.diskSize),
     network: options.network,
+    ai_gateway: options.aiGateway,
     env: options.env,
     from_snapshot: typeof options.from === 'string' ? options.from : options.from?.id,
   }
