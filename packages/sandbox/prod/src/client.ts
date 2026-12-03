@@ -75,8 +75,8 @@ export interface SnapshotOptions {
 
 export interface ExposePortOptions {
   /**
-   * Lets anyone with the URL reach the port. A port is private by default, and
-   * a request to it needs the port's token.
+   * Makes the port public, so anyone with its URL can open it. Ports are
+   * private by default, and only requests with the port's token get through.
    */
   public?: boolean
 

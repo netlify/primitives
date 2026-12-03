@@ -15,8 +15,8 @@ export class Sandbox {
   readonly id: string
 
   /**
-   * The name the sandbox was created with. It is an empty string for a
-   * sandbox created without one.
+   * The name the sandbox was created with. It's an empty string when the
+   * sandbox was created without one.
    */
   readonly name: string
 
@@ -108,10 +108,10 @@ export class Sandbox {
   }
 
   /**
-   * Returns the URL for a port of the sandbox, so that a server listening on it
-   * can be reached from outside. A port is private unless `public` is set, and
-   * a request to a private port needs its token. Asking for the same port
-   * again returns the same URL and token.
+   * Gives a port in the sandbox a URL, so a server listening on it can take
+   * requests from outside. Ports are private unless you set `public`, and
+   * requests to a private port need its token. Asking for the same port again
+   * returns the same URL and token.
    *
    *     const port = await sandbox.exposePort(3000, { public: true })
    *     console.log(port.url)

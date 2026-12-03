@@ -7,7 +7,7 @@ export const payload = {
   id: '3f7qk2wm9x',
   name: 'build',
   site_id: '2f7a6c1e-9b3d-4e58-a0c7-51d2f8e4b36a',
-  hostname: 'sb-3f7qk2wm9x--mysite.netlify.app',
+  hostname: 'sb-3f7qk2wm9x--mysitename.netlify.app',
   memory_mb: 2048,
   vcpus: 2,
   disk_size_mb: 2048,

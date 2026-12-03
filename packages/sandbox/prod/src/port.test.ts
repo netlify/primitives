@@ -6,14 +6,14 @@ import { callOf, json, mockFetch, payload } from './test_helpers.js'
 const privatePort = {
   port: 8080,
   public: false,
-  url: 'https://sb-3f7qk2wm9x3y8cd5h9n3c--mysite.netlify.app',
+  url: 'https://sb-3f7qk2wm9x3y8cd5h9n3c--mysitename.netlify.app',
   token: '0.7k2m9x4qv8r1t5w3h6j0p2n4c8',
 }
 
 const publicPort = {
   port: 3000,
   public: true,
-  url: 'https://sb-3f7qk2wm9x1ew7k8r2m4t--mysite.netlify.app',
+  url: 'https://sb-3f7qk2wm9x1ew7k8r2m4t--mysitename.netlify.app',
 }
 
 const sandboxWith = async (...responses: Response[]) => {

@@ -1,23 +1,23 @@
 import { SandboxError } from './error.js'
 import type { PortPayload } from './types.js'
 
-// The header that carries the token for a private port.
+// We send a private port's token in this header.
 const TOKEN_HEADER = 'x-netlify-sandbox-token'
 
-/** A port of a sandbox that can be reached from outside it. */
+/** A sandbox port that you can send requests to from outside the sandbox. */
 export class Port {
   /** The port number. */
   readonly port: number
 
-  /** Whether anyone with the URL can reach the port, without a token. */
+  /** Whether the port takes requests without a token. */
   readonly public: boolean
 
-  /** The URL that reaches the port. */
+  /** The port's URL. */
   readonly url: string
 
   /**
-   * The token a request to a private port needs, in the
-   * `X-Netlify-Sandbox-Token` header. It is `undefined` for a public port.
+   * The token for a private port. Requests send it in the
+   * `X-Netlify-Sandbox-Token` header. It's `undefined` for a public port.
    */
   readonly token: string | undefined
 
@@ -33,9 +33,9 @@ export class Port {
   }
 
   /**
-   * Sends a request to the port and resolves with the response, whatever its
-   * status. The path is resolved against the port's URL, and the token is
-   * added when the port is private.
+   * Sends a request to the port and returns the response, whatever its status.
+   * The path is relative to the port's URL, and we add the token when the port
+   * is private.
    *
    *     const response = await port.fetch('/health')
    */
