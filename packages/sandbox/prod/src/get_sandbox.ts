@@ -33,6 +33,6 @@ export const getSandbox = async (name: string, options: SandboxOptions = {}): Pr
   return await client.resolve(name, create)
 }
 
-/** Deletes a sandbox by its name or ID, without fetching it first. */
+/** Deletes a sandbox by its ID, without fetching it first. */
 export const deleteSandbox = (id: string, { signal, ...options }: ClientOptions & { signal?: AbortSignal } = {}) =>
   new Client(options).delete(id, { signal })

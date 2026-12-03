@@ -32,12 +32,20 @@ export interface NetworkPolicy {
 
 export interface SandboxPayload {
   id: string
+  name: string
   site_id: string
   hostname: string
   memory_mb: number
   vcpus: number
   disk_size_mb: number
   created_at: string
+}
+
+export interface PortPayload {
+  port: number
+  public: boolean
+  url: string
+  token?: string
 }
 
 export interface SnapshotPayload {
