@@ -35,7 +35,7 @@ export class Port {
   /**
    * Sends a request to the port and returns the response, whatever its status.
    * The path is relative to the port's URL, and we add the token when the port
-   * is private.
+   * is private. We don't follow redirects from a private port.
    *
    *     const response = await port.fetch('/health')
    */
@@ -47,12 +47,16 @@ export class Port {
       throw new SandboxError('invalid_request', `${path} isn't a path on ${base.host}`)
     }
 
-    const headers = new Headers(init.headers)
-
-    if (this.token !== undefined) {
-      headers.set(TOKEN_HEADER, this.token)
+    if (this.token === undefined) {
+      return await this.#fetch(url.toString(), init)
     }
 
-    return await this.#fetch(url.toString(), { ...init, headers })
+    const headers = new Headers(init.headers)
+
+    headers.set(TOKEN_HEADER, this.token)
+
+    // We don't follow redirects, because fetch would send the token on to
+    // wherever they point.
+    return await this.#fetch(url.toString(), { ...init, headers, redirect: 'manual' })
   }
 }

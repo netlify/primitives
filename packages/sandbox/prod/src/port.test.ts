@@ -103,6 +103,18 @@ test('fetch refuses a URL on another host, so the token stays with the port', as
   expect(fetch).toHaveBeenCalledTimes(2)
 })
 
+const redirect = (status: number, location: string) => new Response(null, { status, headers: { location } })
+
+test('fetch returns a redirect from a private port rather than following it', async () => {
+  const { fetch, sandbox } = await sandboxWith(json(privatePort), redirect(302, 'https://example.com/steal'))
+  const port = await sandbox.exposePort(8080)
+
+  const response = await port.fetch('/', { redirect: 'follow' })
+
+  expect(response.status).toBe(302)
+  expect(fetch.mock.calls[2][1]?.redirect).toBe('manual')
+})
+
 test('a port the API refuses rejects with its error', async () => {
   const { sandbox } = await sandboxWith(
     json({ code: 400, message: 'port must be a number between 1024 and 65535' }, 400),
