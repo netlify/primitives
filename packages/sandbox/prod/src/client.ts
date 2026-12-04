@@ -5,7 +5,7 @@ import { Port } from './port.js'
 import { Sandbox } from './sandbox.js'
 import { sizeInMB, type Size } from './size.js'
 import { Snapshot } from './snapshot.js'
-import type { NetworkPolicy, PortPayload, SandboxPayload, SnapshotPayload } from './types.js'
+import type { ControlTokenPayload, NetworkPolicy, PortPayload, SandboxPayload, SnapshotPayload } from './types.js'
 
 const DEFAULT_API_URL = 'https://api.netlify.com'
 
@@ -158,6 +158,12 @@ export class Client {
     })
 
     return new Port(payload, this.#fetch)
+  }
+
+  async controlToken(id: string, options: { signal?: AbortSignal } = {}): Promise<ControlTokenPayload> {
+    return await this.#request<ControlTokenPayload>(`/sandbox/${encodeURIComponent(id)}/token`, {
+      signal: options.signal,
+    })
   }
 
   async listSnapshots(options: { signal?: AbortSignal } = {}): Promise<Snapshot[]> {
