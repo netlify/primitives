@@ -1,5 +1,5 @@
 import { type RequestContextFactory, NetlifyCacheStorage } from '@netlify/cache/bootstrap'
-import type { Context, NetlifyGlobal } from '@netlify/types'
+import type { NetlifyGlobal } from '@netlify/types'
 
 import { GlobalScope } from './util.js'
 
@@ -16,7 +16,11 @@ const setCachesGlobal = (globalScope: GlobalScope, getContext: RequestContextFac
   })
 }
 
-const setNetlifyGlobal = (globalScope: GlobalScope, env: NetlifyGlobal['env'], getContext: () => Context | null) => {
+const setNetlifyGlobal = (
+  globalScope: GlobalScope,
+  env: NetlifyGlobal['env'],
+  getContext: () => NetlifyGlobal['context'],
+) => {
   globalScope.Netlify = {
     get context() {
       return getContext()
@@ -28,7 +32,7 @@ const setNetlifyGlobal = (globalScope: GlobalScope, env: NetlifyGlobal['env'], g
 export interface SetGlobalsOptions {
   env: NetlifyGlobal['env']
   getCacheContext: RequestContextFactory
-  getRequestContext: () => Context | null
+  getRequestContext: () => NetlifyGlobal['context']
   globalScope: GlobalScope
   userAgent?: string
 }

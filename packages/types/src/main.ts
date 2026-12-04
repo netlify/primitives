@@ -1,4 +1,4 @@
-export type { Context } from './lib/context/context.js'
+export type { Context, EdgeFunctionContext, FunctionContext, ServerContext } from './lib/context/context.js'
 export type { Cookie } from './lib/context/cookies.js'
 export type {
   DeployEvent,

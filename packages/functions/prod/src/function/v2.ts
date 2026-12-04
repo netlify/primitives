@@ -1,4 +1,4 @@
-export type { Context } from '@netlify/types'
+export type { FunctionContext as Context } from '@netlify/types'
 
 import type { FunctionRegion } from '@netlify/types'
 
