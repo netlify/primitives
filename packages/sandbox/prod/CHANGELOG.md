@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.8](https://github.com/netlify/primitives/compare/sandbox-v0.1.7...sandbox-v0.1.8) (2026-12-04)
+
+
+### Features
+
+* **sandbox:** use control tokens ([#897](https://github.com/netlify/primitives/issues/897)) ([68f5931](https://github.com/netlify/primitives/commit/68f59311c747dc7356a1560922f0169bcd01923c))
+
 ## [0.1.7](https://github.com/netlify/primitives/compare/sandbox-v0.1.6...sandbox-v0.1.7) (2026-12-04)
 
 
