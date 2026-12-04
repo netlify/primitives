@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.7](https://github.com/netlify/primitives/compare/sandbox-v0.1.6...sandbox-v0.1.7) (2026-12-04)
+
+
+### Features
+
+* **sandbox:** expose `aiGateway` config property ([#891](https://github.com/netlify/primitives/issues/891)) ([327f943](https://github.com/netlify/primitives/commit/327f943cfece0f96563a04021684b011677692b6))
+
 ## [0.1.6](https://github.com/netlify/primitives/compare/sandbox-v0.1.5...sandbox-v0.1.6) (2026-12-03)
 
 
