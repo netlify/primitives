@@ -66,6 +66,8 @@ export const send = async (
 
 export const HTTP_CREATED = 201
 
+export const HTTP_PARTIAL_CONTENT = 206
+
 interface JSONResponse<T> {
   status: number
 
