@@ -132,18 +132,20 @@ export class Process {
   async *output(options: PollOptions = {}): AsyncGenerator<OutputChunk, void, undefined> {
     const { interval = 1000, signal } = options
 
-    // A read that starts after the process has exited has everything, so it is
-    // the last one.
     let isLastRead = false
 
     while (!isLastRead) {
-      isLastRead = this.exited
-
+      const exitedBefore = this.exited
+      const cursorBefore = this.cursor
       const chunk = await this.read({ signal })
 
       if (chunk.stdout || chunk.stderr || chunk.truncated) {
         yield chunk
       }
+
+      // We get at most 1 MiB of each stream per read, so output can be left over
+      // after the exit. We stop once a read after the exit brings nothing new.
+      isLastRead = exitedBefore && this.cursor === cursorBefore
 
       if (!this.exited) {
         await sleep(interval, signal)
