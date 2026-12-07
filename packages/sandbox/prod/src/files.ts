@@ -9,8 +9,7 @@ interface FileOptions {
 export interface ReadFileOptions extends FileOptions {
   /**
    * The byte to start from. Defaults to `0`. Starting at the end of the file
-   * or past it fails with `range_not_satisfiable`, except for files that don't
-   * report a size, like those in `/proc`, which come back empty.
+   * or past it fails with `range_not_satisfiable`.
    */
   offset?: number
 
@@ -136,11 +135,18 @@ const rangeOf = ({ offset = 0, length }: ReadFileOptions) => {
   return `bytes=${String(offset)}-${String(offset + length - 1)}`
 }
 
+const pastEnd = (path: string, offset: number, cause?: SandboxError) =>
+  new SandboxError(
+    'range_not_satisfiable',
+    `The offset ${String(offset)} is past the end of ${path}${cause ? ` (${cause.message})` : ''}`,
+    { status: cause?.status, requestID: cause?.requestID, cause },
+  )
+
 // We keep `length` bytes from `start` and stop reading the source once we have
-// them.
-const slice = (source: ReadableStream<Uint8Array>, start: number, length = Infinity) => {
+// them. If the source ends before `start`, we fail with `pastEnd`.
+const slice = (source: ReadableStream<Uint8Array>, start: number, length: number | undefined, pastEnd: Error) => {
   const reader = source.getReader()
-  const end = start + length
+  const end = start + (length ?? Infinity)
   let position = 0
 
   return new ReadableStream<Uint8Array>({
@@ -149,7 +155,11 @@ const slice = (source: ReadableStream<Uint8Array>, start: number, length = Infin
         const { done, value } = await reader.read()
 
         if (done) {
-          controller.close()
+          if (start > 0 && start >= position) {
+            controller.error(pastEnd)
+          } else {
+            controller.close()
+          }
 
           return
         }
@@ -188,28 +198,25 @@ export const createFiles = (request: SandboxRawRequest): Files => {
   // If we get the whole file back instead of the range, we cut the range out
   // ourselves.
   const open = async (path: string, options: ReadFileOptions) => {
-    const range = rangeOf(options)
+    const { offset = 0, length } = options
+    const range = rangeOf({ offset, length })
     let response: Response
 
     try {
       response = await call('/files', { path }, { headers: range ? { range } : undefined, signal: options.signal })
     } catch (error) {
       if (error instanceof SandboxError && error.code === 'range_not_satisfiable') {
-        throw new SandboxError(
-          'range_not_satisfiable',
-          `The offset ${String(options.offset)} is past the end of ${path} (${error.message})`,
-          { status: error.status, requestID: error.requestID, cause: error },
-        )
+        throw pastEnd(path, offset, error)
       }
 
       throw error
     }
 
-    if (range === undefined || response.status === HTTP_PARTIAL_CONTENT || response.body === null) {
+    if (range === undefined || response.status === HTTP_PARTIAL_CONTENT) {
       return response
     }
 
-    return new Response(slice(response.body, options.offset ?? 0, options.length))
+    return new Response(slice(response.body ?? new Blob().stream(), offset, length, pastEnd(path, offset)))
   }
 
   const files: Files = {
