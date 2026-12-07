@@ -344,3 +344,59 @@ test('wait reads past the cap and still reports truncation', async () => {
   expect(result.stdout).toBe(stdout)
   expect(result.truncated).toBe(true)
 })
+
+test('output asks the sandbox to wait, and reads again as soon as a read returns', async () => {
+  const fetch = mockFetch(
+    json(payload, 201),
+    json(output({ stdout: 'a', stdout_offset: 1 })),
+    json(output({ stdout_offset: 1 })),
+    json(output({ stdout: 'b', stdout_offset: 2, process: finished })),
+    json(output({ stdout_offset: 2, process: finished })),
+  )
+  const sandbox = await getSandbox('build', { ...options, fetch })
+  const chunks: string[] = []
+
+  for await (const chunk of sandbox.commands.get('p1').output()) {
+    chunks.push(chunk.stdout)
+  }
+
+  expect(fetch).toHaveBeenCalledTimes(5)
+  expect(chunks).toStrictEqual(['a', 'b'])
+  expect(callOf(fetch, 1).url).toContain('stdout_since=0&stderr_since=0&wait_ms=25000')
+  expect(callOf(fetch, 3).url).toContain('stdout_since=1&stderr_since=0&wait_ms=25000')
+})
+
+test('output keeps an interval the caller asked for', async () => {
+  vi.useFakeTimers()
+
+  try {
+    const fetch = mockFetch(
+      json(payload, 201),
+      json(output({ stdout: 'a', stdout_offset: 1 })),
+      json(output({ stdout_offset: 1, process: finished })),
+      json(output({ stdout_offset: 1, process: finished })),
+    )
+    const sandbox = await getSandbox('build', { ...options, fetch })
+    const done = (async () => {
+      for await (const _ of sandbox.commands.get('p1').output({ interval: 200 }));
+    })()
+
+    await vi.advanceTimersByTimeAsync(199)
+    expect(fetch).toHaveBeenCalledTimes(2)
+
+    await vi.advanceTimersByTimeAsync(1)
+    await done
+    expect(fetch).toHaveBeenCalledTimes(4)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('read answers at once rather than waiting for output', async () => {
+  const fetch = mockFetch(json(payload, 201), json(output()))
+  const sandbox = await getSandbox('build', { ...options, fetch })
+
+  await sandbox.commands.get('p1').read()
+
+  expect(callOf(fetch, 1).url).not.toContain('wait_ms')
+})
