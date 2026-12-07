@@ -27,4 +27,10 @@ describe('Config', () => {
     expectTypeOf({ path: '/x', background: false } as const).toExtend<Config>()
     expectTypeOf({ path: '/x', background: true, vcpu: 1.5 } as const).toExtend<Config>()
   })
+
+  test('accepts `includedFiles`', () => {
+    expectTypeOf<{ path: '/x'; includedFiles: string[] }>().toExtend<Config>()
+    expectTypeOf<{ schedule: string; includedFiles: string[] }>().toExtend<Config>()
+    expectTypeOf<{ path: '/x'; includedFiles: string }>().not.toExtend<Config>()
+  })
 })
