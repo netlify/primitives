@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest'
 
 import { SandboxError } from './error.js'
 import { getSandbox } from './get_sandbox.js'
-import { callOf, json, mockFetch, payload } from './test_helpers.js'
+import { callOf, type FetchMock, json, mockFetch, payload } from './test_helpers.js'
 
 const options = { siteID: payload.site_id, token: 'token' }
 
@@ -107,12 +107,13 @@ test('kills a process and reports its final state', async () => {
   expect(process.exitCode).toBe(143)
 })
 
-test('output yields chunks until the process exits, then reads once more', async () => {
+test('output keeps reading after the exit until a read finds nothing new', async () => {
   const fetch = mockFetch(
     json(payload, 201),
     json(output({ stdout: 'a', stdout_offset: 1 })),
     json(output({ stdout: 'b', stdout_offset: 2, process: finished })),
     json(output({ stdout: 'c', stdout_offset: 3, process: finished })),
+    json(output({ stdout_offset: 3, process: finished })),
   )
   const sandbox = await getSandbox('build', { ...options, fetch })
   const chunks: string[] = []
@@ -121,9 +122,8 @@ test('output yields chunks until the process exits, then reads once more', async
     chunks.push(chunk.stdout)
   }
 
-  // The read that observes the exit is not the last one: anything written
-  // between that read and the exit would be lost without one more.
   expect(chunks).toStrictEqual(['a', 'b', 'c'])
+  expect(fetch).toHaveBeenCalledTimes(5)
 })
 
 test('output stops when the signal aborts', async () => {
@@ -253,4 +253,94 @@ test('wait rejects for a process that ended without an exit code', async () => {
   expect(error).toBeInstanceOf(SandboxError)
   expect((error as SandboxError).code).toBe('command_failed')
   expect((error as SandboxError).message).toContain('executable file not found')
+})
+
+// We answer output reads like sandboxd, with at most a chunk per stream. Each
+// read gets `step` more bytes. After `exitAfter` reads the process exits and we
+// serve the rest.
+const maxOutputChunk = 1 << 20
+
+const serveOutput = (
+  fetch: FetchMock,
+  streams: { stdout: string; stderr: string },
+  { step = maxOutputChunk, exitAfter = 0, truncated = false } = {},
+) => {
+  let reads = 0
+
+  fetch.mockImplementation((input) => {
+    reads++
+
+    const url = new URL(input as string)
+    const exited = reads > exitAfter
+    const slice = (stream: string, name: string) => {
+      const since = Number(url.searchParams.get(`${name}_since`))
+      const visible = exited ? stream.length : Math.min(stream.length, reads * step)
+      const data = stream.slice(since, Math.min(visible, since + maxOutputChunk))
+
+      return { data, next: since + data.length }
+    }
+    const stdout = slice(streams.stdout, 'stdout')
+    const stderr = slice(streams.stderr, 'stderr')
+
+    return Promise.resolve(
+      json(
+        output({
+          stdout: stdout.data,
+          stderr: stderr.data,
+          stdout_offset: stdout.next,
+          stderr_offset: stderr.next,
+          truncated,
+          process: exited ? finished : running,
+        }),
+      ),
+    )
+  })
+}
+
+const lines = (prefix: string, count: number) =>
+  Array.from({ length: count }, (_, i) => `${prefix} ${String(i)}\n`).join('')
+
+test('wait reads output well over the per-read cap on both streams', async () => {
+  const stdout = lines('out', 400_000)
+  const stderr = lines('err', 300_000)
+  const fetch = mockFetch(json(payload, 201))
+
+  serveOutput(fetch, { stdout, stderr })
+
+  const sandbox = await getSandbox('build', { ...options, fetch })
+  const result = await sandbox.commands.get('p1').wait({ interval: 0 })
+
+  expect(stdout.length).toBeGreaterThan(3 * maxOutputChunk)
+  expect(stderr.length).toBeGreaterThan(2 * maxOutputChunk)
+  expect(result.stdout).toBe(stdout)
+  expect(result.stderr).toBe(stderr)
+  expect(result.truncated).toBe(false)
+})
+
+test('wait reads output still pending when the process exits', async () => {
+  const stdout = lines('out', 400_000)
+  const stderr = lines('err', 300_000)
+  const fetch = mockFetch(json(payload, 201))
+
+  serveOutput(fetch, { stdout, stderr }, { step: 64 * 1024, exitAfter: 3 })
+
+  const sandbox = await getSandbox('build', { ...options, fetch })
+  const result = await sandbox.commands.get('p1').wait({ interval: 0 })
+
+  expect(result.stdout).toBe(stdout)
+  expect(result.stderr).toBe(stderr)
+  expect(result.exitCode).toBe(0)
+})
+
+test('wait reads past the cap and still reports truncation', async () => {
+  const stdout = lines('out', 400_000)
+  const fetch = mockFetch(json(payload, 201))
+
+  serveOutput(fetch, { stdout, stderr: '' }, { truncated: true })
+
+  const sandbox = await getSandbox('build', { ...options, fetch })
+  const result = await sandbox.commands.get('p1').wait({ interval: 0 })
+
+  expect(result.stdout).toBe(stdout)
+  expect(result.truncated).toBe(true)
 })
