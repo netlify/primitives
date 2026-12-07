@@ -27,7 +27,6 @@ test('has the name it was created with', async () => {
   const { sandbox } = await sandboxWith()
 
   expect(sandbox.name).toBe('build')
-  expect(sandbox.id).toBe('3f7qk2wm9x')
 })
 
 test('exposes a private port by default', async () => {
@@ -37,7 +36,7 @@ test('exposes a private port by default', async () => {
 
   const call = callOf(fetch, 1)
 
-  expect(call.url).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/${payload.id}/ports`)
+  expect(call.url).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/${payload.name}/ports`)
   expect(call.method).toBe('POST')
   expect(call.body).toEqual({ port: 8080, public: false })
 

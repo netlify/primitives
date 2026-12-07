@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { createSandbox, getSandbox } from './get_sandbox.js'
+import { getSandbox } from './get_sandbox.js'
 import { Snapshot } from './snapshot.js'
 import { deleteSnapshot, listSnapshots } from './snapshots.js'
 import { callOf, json, mockFetch, payload } from './test_helpers.js'
@@ -25,7 +25,7 @@ test('takes a snapshot of a sandbox', async () => {
   const snapshot = await sandbox.snapshot()
   const call = callOf(fetch, 1)
 
-  expect(call.url).toBe(`${sitePath}/sandbox/${payload.id}/snapshots`)
+  expect(call.url).toBe(`${sitePath}/sandbox/${payload.name}/snapshots`)
   expect(call.method).toBe('POST')
   expect(call.body).toStrictEqual({})
 
@@ -51,7 +51,7 @@ test('creates a sandbox from a snapshot or from its ID', async () => {
   const sandbox = await getSandbox('build', options(fetch))
   const snapshot = await sandbox.snapshot()
 
-  await createSandbox({ ...options(fetch), from: snapshot })
+  await getSandbox({ ...options(fetch), from: snapshot })
   await getSandbox('copy', { ...options(fetch), from: snapshotPayload.id })
 
   expect(callOf(fetch, 2).body).toStrictEqual({ from_snapshot: snapshotPayload.id })

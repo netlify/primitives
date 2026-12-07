@@ -31,8 +31,7 @@ export interface NetworkPolicy {
 }
 
 export interface SandboxPayload {
-  id: string
-  name?: string
+  name: string
   site_id: string
   hostname: string
   memory_mb: number

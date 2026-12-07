@@ -85,7 +85,7 @@ test('keeps sending the token it holds while it gets a new one in the background
 
   const [refreshURL, refresh = {}] = tokenCalls(fetch)[0]
 
-  expect(refreshURL).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/${payload.id}/token`)
+  expect(refreshURL).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/${payload.name}/token`)
   expect(refresh.method).toBe('POST')
   expect((refresh.headers as Record<string, string>).authorization).toBe('Bearer token')
 

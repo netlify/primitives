@@ -119,7 +119,7 @@ export class Client {
     return { apiURL: apiURL.replace(/\/$/, ''), siteID, token }
   }
 
-  /** Creates a sandbox with a generated ID. */
+  /** Creates a sandbox with a generated name. */
   async create(options: CreateSandboxOptions = {}): Promise<Sandbox> {
     const { body } = await this.#requestSandbox(createBody(options), options.signal)
 
@@ -138,12 +138,12 @@ export class Client {
     return new Sandbox(body, status === HTTP_CREATED, this.#fetch, this.#context, this)
   }
 
-  async delete(id: string, options: { signal?: AbortSignal } = {}): Promise<void> {
-    await this.#request(`/sandbox/${encodeURIComponent(id)}`, { method: 'DELETE', signal: options.signal })
+  async delete(name: string, options: { signal?: AbortSignal } = {}): Promise<void> {
+    await this.#request(`/sandbox/${encodeURIComponent(name)}`, { method: 'DELETE', signal: options.signal })
   }
 
-  async snapshot(id: string, options: SnapshotOptions = {}): Promise<Snapshot> {
-    const payload = await this.#request<SnapshotPayload>(`/sandbox/${encodeURIComponent(id)}/snapshots`, {
+  async snapshot(name: string, options: SnapshotOptions = {}): Promise<Snapshot> {
+    const payload = await this.#request<SnapshotPayload>(`/sandbox/${encodeURIComponent(name)}/snapshots`, {
       body: { expires_after_seconds: options.expiresAfterSeconds },
       signal: options.signal,
     })
@@ -151,8 +151,8 @@ export class Client {
     return new Snapshot(payload, this)
   }
 
-  async exposePort(id: string, port: number, options: ExposePortOptions = {}): Promise<Port> {
-    const payload = await this.#request<PortPayload>(`/sandbox/${encodeURIComponent(id)}/ports`, {
+  async exposePort(name: string, port: number, options: ExposePortOptions = {}): Promise<Port> {
+    const payload = await this.#request<PortPayload>(`/sandbox/${encodeURIComponent(name)}/ports`, {
       body: { port, public: options.public ?? false },
       signal: options.signal,
     })
@@ -160,8 +160,8 @@ export class Client {
     return new Port(payload, this.#fetch)
   }
 
-  async controlToken(id: string, options: { signal?: AbortSignal } = {}): Promise<ControlTokenPayload> {
-    return await this.#request<ControlTokenPayload>(`/sandbox/${encodeURIComponent(id)}/token`, {
+  async controlToken(name: string, options: { signal?: AbortSignal } = {}): Promise<ControlTokenPayload> {
+    return await this.#request<ControlTokenPayload>(`/sandbox/${encodeURIComponent(name)}/token`, {
       signal: options.signal,
     })
   }
