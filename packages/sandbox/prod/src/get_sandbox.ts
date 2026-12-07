@@ -1,6 +1,5 @@
 import { type ClientOptions, type CreateSandboxOptions, Client } from './client.js'
 import { SandboxError } from './error.js'
-import { idFromName } from './id.js'
 import type { Sandbox } from './sandbox.js'
 
 export interface SandboxOptions extends ClientOptions, CreateSandboxOptions {}
@@ -10,57 +9,51 @@ const split = ({ apiURL, fetch, siteID, token, ...create }: SandboxOptions) => (
   create,
 })
 
-/** Creates a sandbox with a generated ID. */
-export const createSandbox = (options: SandboxOptions = {}): Promise<Sandbox> => {
-  const { client, create } = split(options)
-
-  return client.create(create)
-}
-
 /**
- * Resolves the sandbox with this name, creating it if it doesn't already
- * exist. The options only apply when it is created.
+ * Resolves a sandbox. Without a name, it creates a sandbox with a name that
+ * Netlify generates. With a name, it creates the sandbox the first time and
+ * returns the same one after that. The options only apply when the sandbox is
+ * created.
+ *
+ *     const scratch = await getSandbox()
+ *     const build = await getSandbox('build', { memory: '4gb' })
  */
-export const getSandbox = async (name: string, options: SandboxOptions = {}): Promise<Sandbox> => {
-  if (typeof name !== 'string' || !name) {
+export function getSandbox(options?: SandboxOptions): Promise<Sandbox>
+export function getSandbox(name: string, options?: SandboxOptions): Promise<Sandbox>
+export async function getSandbox(
+  nameOrOptions?: string | SandboxOptions,
+  options: SandboxOptions = {},
+): Promise<Sandbox> {
+  if (typeof nameOrOptions !== 'string') {
+    const { client, create } = split(nameOrOptions ?? {})
+
+    return await client.create(create)
+  }
+
+  if (!nameOrOptions) {
     throw new SandboxError(
       'invalid_request',
-      'getSandbox needs the name of the sandbox. To create a sandbox with a generated ID, use createSandbox.',
+      "A sandbox name can't be empty. Leave the name out to get a sandbox with a name that Netlify generates.",
     )
   }
 
   const { client, create } = split(options)
 
-  return await client.resolve(name, create)
+  return await client.resolve(nameOrOptions, create)
 }
 
 /**
- * Deletes a sandbox by its name or ID, without fetching it first.
+ * Deletes a sandbox by its name, without fetching it first.
  *
- *     await deleteSandbox({ name: 'build' })
- *     await deleteSandbox({ id: sandbox.id })
+ *     await deleteSandbox('build')
  */
 export const deleteSandbox = async (
-  sandbox: { name: string } | { id: string },
+  name: string,
   { signal, ...options }: ClientOptions & { signal?: AbortSignal } = {},
 ): Promise<void> => {
-  const { name, id } = (sandbox as { name?: unknown; id?: unknown } | undefined) ?? {}
-
-  if ((name === undefined) === (id === undefined)) {
-    throw new SandboxError(
-      'invalid_request',
-      'deleteSandbox needs either the name or the ID of the sandbox, as { name } or { id }.',
-    )
+  if (typeof name !== 'string' || !name) {
+    throw new SandboxError('invalid_request', 'deleteSandbox needs the name of the sandbox.')
   }
 
-  const value = name ?? id
-
-  if (typeof value !== 'string' || !value) {
-    throw new SandboxError(
-      'invalid_request',
-      `deleteSandbox needs ${name === undefined ? 'an ID' : 'a name'} that is a non-empty string.`,
-    )
-  }
-
-  await new Client(options).delete(name === undefined ? value : idFromName(value), { signal })
+  await new Client(options).delete(name, { signal })
 }
