@@ -7,8 +7,8 @@ export {
   SandboxError,
   type SandboxErrorCode,
 } from './error.js'
-export type { FileContents, FileEntry, Files, RemoveFileOptions, WriteFileOptions } from './files.js'
-export { createSandbox, deleteSandbox, getSandbox, type SandboxOptions } from './get_sandbox.js'
+export type { FileContents, FileEntry, Files, ReadFileOptions, RemoveFileOptions, WriteFileOptions } from './files.js'
+export { deleteSandbox, getSandbox, type SandboxOptions } from './get_sandbox.js'
 export { Port } from './port.js'
 export { type OutputChunk, type PollOptions, Process } from './process.js'
 export { Sandbox } from './sandbox.js'

@@ -1,9 +1,20 @@
 import { SandboxError } from './error.js'
-import type { SandboxRawRequest } from './request.js'
+import { HTTP_PARTIAL_CONTENT, type SandboxRawRequest } from './request.js'
 
 interface FileOptions {
   /** Cancels the request. */
   signal?: AbortSignal
+}
+
+export interface ReadFileOptions extends FileOptions {
+  /**
+   * The byte to start from. Defaults to `0`. Starting at the end of the file
+   * or past it fails with `range_not_satisfiable`.
+   */
+  offset?: number
+
+  /** How many bytes to read at most. Defaults to the rest of the file. */
+  length?: number
 }
 
 export interface WriteFileOptions extends FileOptions {
@@ -53,14 +64,18 @@ interface FileEntryPayload {
  * run in, which is `/root`.
  */
 export interface Files {
-  /** Reads a file as text. */
-  read(path: string, options?: FileOptions): Promise<string>
+  /**
+   * Reads a file as text. `offset` and `length` count bytes, so a range can cut
+   * a character in half. To read text in chunks, use `readBytes` with a
+   * `TextDecoder`.
+   */
+  read(path: string, options?: ReadFileOptions): Promise<string>
 
   /** Reads a file as bytes. */
-  readBytes(path: string, options?: FileOptions): Promise<Uint8Array>
+  readBytes(path: string, options?: ReadFileOptions): Promise<Uint8Array>
 
   /** Reads a file as a stream. */
-  stream(path: string, options?: FileOptions): Promise<ReadableStream<Uint8Array>>
+  stream(path: string, options?: ReadFileOptions): Promise<ReadableStream<Uint8Array>>
 
   /**
    * Writes a file, replacing the one that is there and creating the
@@ -101,6 +116,76 @@ const toEntry = (payload: FileEntryPayload): FileEntry => ({
   modifiedAt: new Date(payload.modified_at),
 })
 
+const rangeOf = ({ offset = 0, length }: ReadFileOptions) => {
+  if (!Number.isSafeInteger(offset) || offset < 0) {
+    throw new SandboxError('invalid_request', `The offset must be a whole number of bytes, not ${String(offset)}`)
+  }
+
+  if (length !== undefined && (!Number.isSafeInteger(length) || length < 1)) {
+    throw new SandboxError(
+      'invalid_request',
+      `The length must be a whole number of bytes above zero, not ${String(length)}`,
+    )
+  }
+
+  if (length === undefined) {
+    return offset === 0 ? undefined : `bytes=${String(offset)}-`
+  }
+
+  return `bytes=${String(offset)}-${String(offset + length - 1)}`
+}
+
+const pastEnd = (path: string, offset: number, cause?: SandboxError) =>
+  new SandboxError(
+    'range_not_satisfiable',
+    `The offset ${String(offset)} is past the end of ${path}${cause ? ` (${cause.message})` : ''}`,
+    { status: cause?.status, requestID: cause?.requestID, cause },
+  )
+
+// We keep `length` bytes from `start` and stop reading the source once we have
+// them. If the source ends before `start`, we fail with `pastEnd`.
+const slice = (source: ReadableStream<Uint8Array>, start: number, length: number | undefined, pastEnd: Error) => {
+  const reader = source.getReader()
+  const end = start + (length ?? Infinity)
+  let position = 0
+
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      while (position < end) {
+        const { done, value } = await reader.read()
+
+        if (done) {
+          if (start > 0 && start >= position) {
+            controller.error(pastEnd)
+          } else {
+            controller.close()
+          }
+
+          return
+        }
+
+        const from = Math.max(start - position, 0)
+        const to = Math.min(end - position, value.byteLength)
+
+        position += value.byteLength
+
+        if (from < to) {
+          controller.enqueue(value.subarray(from, to))
+
+          return
+        }
+      }
+
+      await reader.cancel()
+      controller.close()
+    },
+
+    cancel(reason) {
+      return reader.cancel(reason)
+    },
+  })
+}
+
 export const createFiles = (request: SandboxRawRequest): Files => {
   const call = async (route: string, query: Record<string, string>, options: Parameters<SandboxRawRequest>[1]) => {
     try {
@@ -110,21 +195,45 @@ export const createFiles = (request: SandboxRawRequest): Files => {
     }
   }
 
+  // If we get the whole file back instead of the range, we cut the range out
+  // ourselves.
+  const open = async (path: string, options: ReadFileOptions) => {
+    const { offset = 0, length } = options
+    const range = rangeOf({ offset, length })
+    let response: Response
+
+    try {
+      response = await call('/files', { path }, { headers: range ? { range } : undefined, signal: options.signal })
+    } catch (error) {
+      if (error instanceof SandboxError && error.code === 'range_not_satisfiable') {
+        throw pastEnd(path, offset, error)
+      }
+
+      throw error
+    }
+
+    if (range === undefined || response.status === HTTP_PARTIAL_CONTENT) {
+      return response
+    }
+
+    return new Response(slice(response.body ?? new Blob().stream(), offset, length, pastEnd(path, offset)))
+  }
+
   const files: Files = {
     async read(path, options = {}) {
-      const response = await call('/files', { path }, { signal: options.signal })
+      const response = await open(path, options)
 
       return response.text()
     },
 
     async readBytes(path, options = {}) {
-      const response = await call('/files', { path }, { signal: options.signal })
+      const response = await open(path, options)
 
       return new Uint8Array(await response.arrayBuffer())
     },
 
     async stream(path, options = {}) {
-      const response = await call('/files', { path }, { signal: options.signal })
+      const response = await open(path, options)
 
       return (
         response.body ??

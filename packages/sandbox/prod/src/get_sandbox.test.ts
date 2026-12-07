@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { SandboxConfigMismatchError, SandboxError } from './error.js'
-import { createSandbox, deleteSandbox, getSandbox } from './get_sandbox.js'
+import { deleteSandbox, getSandbox } from './get_sandbox.js'
 import { base64, callOf, json, mockFetch, payload } from './test_helpers.js'
 
 const environment = { apiURL: 'https://api.netlify.com', siteID: payload.site_id, token: 'edge-token' }
@@ -15,7 +15,7 @@ describe('getSandbox', () => {
     const fetch = mockFetch(json(payload))
     const sandbox = await getSandbox('build', { fetch, siteID: payload.site_id, token: 'token' })
 
-    expect(sandbox.id).toBe(payload.id)
+    expect(sandbox.name).toBe('build')
     expect(callOf(fetch, 0).body).toStrictEqual({ name: 'build' })
   })
 
@@ -29,11 +29,13 @@ describe('getSandbox', () => {
     expect(existing.created).toBe(false)
   })
 
-  test('needs a name, and says what to call without one', async () => {
-    const call = (getSandbox as unknown as () => Promise<unknown>)()
+  test('refuses an empty name, and says to leave it out instead', async () => {
+    const fetch = mockFetch()
+    const call = getSandbox('', { fetch, siteID: payload.site_id, token: 'token' })
 
     await expect(call).rejects.toThrow(SandboxError)
-    await expect(call).rejects.toThrow(/use createSandbox/)
+    await expect(call).rejects.toThrow(/Leave the name out/)
+    expect(fetch).not.toHaveBeenCalled()
   })
 
   test('sends the resources it was given', async () => {
@@ -56,45 +58,56 @@ describe('getSandbox', () => {
     })
   })
 
-  test('createSandbox creates a sandbox with a generated ID', async () => {
-    const fetch = mockFetch(json(payload, 201))
+  test('creates a sandbox with a generated name when it has no name', async () => {
+    const fetch = mockFetch(json({ ...payload, name: 'sandbox-7f3k2m9xqa' }, 201))
 
-    const sandbox = await createSandbox({ fetch, siteID: payload.site_id, token: 'token', vcpus: 2 })
+    const sandbox = await getSandbox({ fetch, siteID: payload.site_id, token: 'token', vcpus: 2 })
 
     expect(callOf(fetch, 0).body).toStrictEqual({ vcpus: 2 })
-    expect(sandbox.id).toBe(payload.id)
+    expect(sandbox.name).toBe('sandbox-7f3k2m9xqa')
     expect(sandbox.created).toBe(true)
   })
 
-  test('deleteSandbox deletes by name, using the ID the name maps to', async () => {
+  test('deleteSandbox deletes by name', async () => {
     const fetch = mockFetch(new Response(null, { status: 204 }))
 
-    await deleteSandbox({ name: 'build' }, { fetch, siteID: payload.site_id, token: 'token' })
+    await deleteSandbox('user:42', { fetch, siteID: payload.site_id, token: 'token' })
 
     expect(fetch).toHaveBeenCalledTimes(1)
-    expect(callOf(fetch, 0).url).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/8hbnsxdjgm`)
+    expect(callOf(fetch, 0).url).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/user%3A42`)
     expect(callOf(fetch, 0).method).toBe('DELETE')
   })
 
-  test('deleteSandbox deletes by ID', async () => {
-    const fetch = mockFetch(new Response(null, { status: 204 }))
-
-    await deleteSandbox({ id: payload.id }, { fetch, siteID: payload.site_id, token: 'token' })
-
-    expect(callOf(fetch, 0).url).toBe(`https://api.netlify.com/api/v1/sites/${payload.site_id}/sandbox/${payload.id}`)
-    expect(callOf(fetch, 0).method).toBe('DELETE')
-  })
-
-  test('deleteSandbox needs exactly one of a name or an ID', async () => {
+  test('deleteSandbox needs a name', async () => {
     const fetch = mockFetch()
     const options = { fetch, siteID: payload.site_id, token: 'token' }
-    const call = (sandbox: unknown) => deleteSandbox(sandbox as { id: string }, options)
+    const call = (name: unknown) => deleteSandbox(name as string, options)
 
-    await expect(call({})).rejects.toMatchObject({ code: 'invalid_request' })
-    await expect(call({ name: 'build', id: payload.id })).rejects.toMatchObject({ code: 'invalid_request' })
-    await expect(call({ name: '' })).rejects.toMatchObject({ code: 'invalid_request' })
-    await expect(call('build')).rejects.toMatchObject({ code: 'invalid_request' })
+    await expect(call(undefined)).rejects.toMatchObject({ code: 'invalid_request' })
+    await expect(call('')).rejects.toMatchObject({ code: 'invalid_request' })
+    await expect(call({ name: 'build' })).rejects.toMatchObject({ code: 'invalid_request' })
     expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('deleteSandbox refuses names that URL parsing would resolve as a path', async () => {
+    const fetch = mockFetch()
+    const options = { fetch, siteID: payload.site_id, token: 'token' }
+
+    await expect(deleteSandbox('..', options)).rejects.toMatchObject({ code: 'invalid_request' })
+    await expect(deleteSandbox('.', options)).rejects.toMatchObject({ code: 'invalid_request' })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('creates a sandbox with a generated name when called with nothing', async () => {
+    vi.stubEnv('NETLIFY_SANDBOX_CONTEXT', base64(environment))
+
+    const fetch = mockFetch(json({ ...payload, name: 'sandbox-7f3k2m9xqa' }, 201))
+    vi.stubGlobal('fetch', fetch)
+
+    const sandbox = await getSandbox()
+
+    expect(callOf(fetch, 0).body).toStrictEqual({})
+    expect(sandbox.name).toBe('sandbox-7f3k2m9xqa')
   })
 
   test('takes the site and token from the environment', async () => {

@@ -31,14 +31,19 @@ export interface NetworkPolicy {
 }
 
 export interface SandboxPayload {
-  id: string
-  name?: string
+  name: string
   site_id: string
   hostname: string
   memory_mb: number
   vcpus: number
   disk_size_mb: number
   created_at: string
+  control_token?: ControlTokenPayload
+}
+
+export interface ControlTokenPayload {
+  token: string
+  expires_at: string
 }
 
 export interface PortPayload {

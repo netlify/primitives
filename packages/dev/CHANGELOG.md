@@ -1,5 +1,14 @@
 # Changelog
 
+## [5.2.6](https://github.com/netlify/primitives/compare/dev-v5.2.5...dev-v5.2.6) (2026-12-04)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/server-dev bumped from 0.1.10 to 0.1.11
+
 ## [5.2.5](https://github.com/netlify/primitives/compare/dev-v5.2.4...dev-v5.2.5) (2026-11-26)
 
 

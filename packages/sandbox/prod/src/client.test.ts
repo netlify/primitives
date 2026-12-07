@@ -14,7 +14,7 @@ test('creates a sandbox through the site API', async () => {
   expect(call.headers.authorization).toBe('Bearer token')
   expect(call.body).toStrictEqual({ memory_mb: 4096 })
 
-  expect(sandbox.id).toBe(payload.id)
+  expect(sandbox.name).toBe(payload.name)
   expect(sandbox.hostname).toBe(payload.hostname)
   expect(sandbox.createdAt).toStrictEqual(new Date(payload.created_at))
 })
@@ -81,7 +81,7 @@ test('carries the request ID on a failure, so a caller can quote it', async () =
   const fetch = mockFetch(new Response('Not Found', { status: 404, headers: { 'x-nf-request-id': 'abc123' } }))
 
   const error = await client(fetch)
-    .delete(payload.id)
+    .delete(payload.name)
     .catch((err: unknown) => err)
 
   expect(error).toBeInstanceOf(SandboxError)
@@ -94,7 +94,7 @@ test('puts the reason the API gave in the error', async () => {
   const fetch = mockFetch(json({ code: 409, message: 'the sandbox is starting or stopping, try again' }, 409))
 
   const error = await client(fetch)
-    .snapshot(payload.id)
+    .snapshot(payload.name)
     .catch((err: unknown) => err)
 
   expect((error as SandboxError).code).toBe('conflict')

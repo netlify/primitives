@@ -5,18 +5,22 @@ import { createFiles, type Files } from './files.js'
 import type { Port } from './port.js'
 import { type RequestOptions, send, sendJSON } from './request.js'
 import type { Snapshot } from './snapshot.js'
-import type { SandboxPayload } from './types.js'
+import type { ControlTokenPayload, SandboxPayload } from './types.js'
 
 // The namespace for the Sandbox control plane.
 const SANDBOX_API = '/.netlify/sandbox'
 
-export class Sandbox {
-  /** The sandbox's ID, which is 10 characters long. */
-  readonly id: string
+// We ask for a new control token when the one we hold has less than this left.
+const CONTROL_TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000
 
+// We keep sending the token we hold while a new one is on its way, until it has
+// less than this left.
+const CONTROL_TOKEN_MIN_LIFETIME_MS = 60 * 1000
+
+export class Sandbox {
   /**
-   * The name the sandbox was created with. It's an empty string when the
-   * sandbox was created without one.
+   * The sandbox's name, which is unique within its site. Netlify generates one
+   * for a sandbox created without a name.
    */
   readonly name: string
 
@@ -62,6 +66,9 @@ export class Sandbox {
   readonly $: Shell
 
   readonly #client: Client
+  readonly #context: ResolveContext
+  #controlToken: ControlTokenPayload | undefined
+  #refreshingControlToken: Promise<ControlTokenPayload> | undefined
 
   constructor(
     payload: SandboxPayload,
@@ -70,8 +77,7 @@ export class Sandbox {
     context: ResolveContext,
     client: Client,
   ) {
-    this.id = payload.id
-    this.name = payload.name ?? ''
+    this.name = payload.name
     this.siteID = payload.site_id
     this.hostname = payload.hostname
     this.memory = payload.memory_mb
@@ -81,22 +87,66 @@ export class Sandbox {
     this.created = created
 
     this.#client = client
+    this.#context = context
+    this.#controlToken = payload.control_token
 
     const url = (path: string) => `https://${this.hostname}${SANDBOX_API}${path}`
 
-    // The token is read on every request, because the platform replaces it
-    // between invocations.
     this.commands = createCommands(async <T>(path: string, options?: RequestOptions) => {
-      const { body } = await sendJSON<T>(fetch, url(path), context().token, options)
+      const { body } = await sendJSON<T>(fetch, url(path), await this.#token(), options)
 
       return body
     })
-    this.files = createFiles((path, options) => send(fetch, url(path), context().token, options))
+    this.files = createFiles(async (path, options) => send(fetch, url(path), await this.#token(), options))
     this.$ = createShell(this.commands)
   }
 
+  // #token returns the token for the control plane. That's the sandbox's control
+  // token if the API gave us one, or the token we use for the API if it didn't.
+  async #token(): Promise<string> {
+    const current = this.#controlToken
+
+    if (current === undefined) {
+      return this.#context().token
+    }
+
+    const timeLeft = Date.parse(current.expires_at) - Date.now()
+
+    if (timeLeft > CONTROL_TOKEN_REFRESH_MARGIN_MS) {
+      return current.token
+    }
+
+    const refresh = this.#refreshControlToken()
+
+    if (timeLeft > CONTROL_TOKEN_MIN_LIFETIME_MS) {
+      // If the refresh fails, we keep the token we hold and the next request
+      // tries again.
+      refresh.catch(() => {})
+
+      return current.token
+    }
+
+    return (await refresh).token
+  }
+
+  #refreshControlToken(): Promise<ControlTokenPayload> {
+    // Requests that need a new token at the same time share one call for it.
+    this.#refreshingControlToken ??= this.#client
+      .controlToken(this.name)
+      .then((token) => {
+        this.#controlToken = token
+
+        return token
+      })
+      .finally(() => {
+        this.#refreshingControlToken = undefined
+      })
+
+    return this.#refreshingControlToken
+  }
+
   async delete(options: { signal?: AbortSignal } = {}): Promise<void> {
-    await this.#client.delete(this.id, options)
+    await this.#client.delete(this.name, options)
   }
 
   /**
@@ -104,7 +154,7 @@ export class Sandbox {
    * first, and it starts again on its next request.
    */
   async snapshot(options: SnapshotOptions = {}): Promise<Snapshot> {
-    return await this.#client.snapshot(this.id, options)
+    return await this.#client.snapshot(this.name, options)
   }
 
   /**
@@ -117,7 +167,7 @@ export class Sandbox {
    *     console.log(port.url)
    */
   async exposePort(port: number, options: ExposePortOptions = {}): Promise<Port> {
-    return await this.#client.exposePort(this.id, port, options)
+    return await this.#client.exposePort(this.name, port, options)
   }
 
   /** Deletes the sandbox at the end of an `await using` scope. */
