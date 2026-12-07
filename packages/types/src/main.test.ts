@@ -23,15 +23,16 @@ test('Exports types', () => {
 test('Each kind of compute has the context members its docs list', () => {
   expectTypeOf<FunctionContext>().toHaveProperty('params')
   expectTypeOf<FunctionContext>().not.toHaveProperty('next')
+  expectTypeOf<FunctionContext['deploy']>().toHaveProperty('branch')
 
   expectTypeOf<EdgeFunctionContext>().toHaveProperty('next')
   expectTypeOf<EdgeFunctionContext>().toHaveProperty('params')
 
   expectTypeOf<ServerContext>().not.toHaveProperty('next')
   expectTypeOf<ServerContext>().not.toHaveProperty('params')
-  expectTypeOf<ServerContext>().not.toHaveProperty('rewrite')
-  expectTypeOf<ServerContext>().not.toHaveProperty('json')
-  expectTypeOf<ServerContext>().not.toHaveProperty('log')
+  expectTypeOf<ServerContext>().toHaveProperty('rewrite')
+  expectTypeOf<ServerContext>().toHaveProperty('json')
+  expectTypeOf<ServerContext>().toHaveProperty('log')
   expectTypeOf<ServerContext['deploy']>().toHaveProperty('branch')
 })
 
@@ -41,13 +42,9 @@ test('Context has the members of every kind of compute', () => {
   expectTypeOf<Context>().toExtend<ServerContext>()
 })
 
-test('The global context only has the members every kind of compute shares', () => {
-  type GlobalContext = NonNullable<NetlifyGlobal['context']>
-
-  expectTypeOf<GlobalContext>().toHaveProperty('requestId')
-  expectTypeOf<GlobalContext>().not.toHaveProperty('next')
-  expectTypeOf<GlobalContext>().not.toHaveProperty('params')
-  expectTypeOf<Context>().toExtend<GlobalContext>()
+test('The global context keeps the members of every kind of compute', () => {
+  expectTypeOf<NetlifyGlobal['context']>().toEqualTypeOf<Context | null>()
+  expectTypeOf<NonNullable<NetlifyGlobal['context']>>().toHaveProperty('next')
 })
 
 test('Server regions and sizes are the ones servers run on', () => {

@@ -57,8 +57,13 @@ interface LegacyContext {
   rewrite(url: string | URL): Promise<Response>
 }
 
+type DeployWithBranch = Deploy & {
+  branch?: string
+}
+
 /** {@link https://docs.netlify.com/build/functions/api/#context-object} */
 export interface FunctionContext extends BaseContext, LegacyContext {
+  deploy: DeployWithBranch
   params: Record<string, string>
 }
 
@@ -75,10 +80,8 @@ export interface EdgeFunctionContext extends BaseContext, LegacyContext {
 }
 
 /** {@link https://docs.netlify.com/build/server/api/#context} */
-export interface ServerContext extends BaseContext {
-  deploy: Deploy & {
-    branch?: string
-  }
+export interface ServerContext extends BaseContext, LegacyContext {
+  deploy: DeployWithBranch
 }
 
 /** Members of every kind of compute. Prefer the type of the one you're writing. */
