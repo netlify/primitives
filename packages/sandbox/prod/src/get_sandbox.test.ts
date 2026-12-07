@@ -89,6 +89,15 @@ describe('getSandbox', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  test('deleteSandbox refuses names that URL parsing would resolve as a path', async () => {
+    const fetch = mockFetch()
+    const options = { fetch, siteID: payload.site_id, token: 'token' }
+
+    await expect(deleteSandbox('..', options)).rejects.toMatchObject({ code: 'invalid_request' })
+    await expect(deleteSandbox('.', options)).rejects.toMatchObject({ code: 'invalid_request' })
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   test('creates a sandbox with a generated name when called with nothing', async () => {
     vi.stubEnv('NETLIFY_SANDBOX_CONTEXT', base64(environment))
 

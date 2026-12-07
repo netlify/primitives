@@ -91,3 +91,11 @@ test('deletes a snapshot by its ID', async () => {
   expect(call.url).toBe(`${sitePath}/sandbox/snapshots/${snapshotPayload.id}`)
   expect(call.method).toBe('DELETE')
 })
+
+test('refuses snapshot IDs that URL parsing would resolve as a path', async () => {
+  const fetch = mockFetch()
+
+  await expect(deleteSnapshot('..', options(fetch))).rejects.toMatchObject({ code: 'invalid_request' })
+  await expect(deleteSnapshot('.', options(fetch))).rejects.toMatchObject({ code: 'invalid_request' })
+  expect(fetch).not.toHaveBeenCalled()
+})
