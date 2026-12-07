@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.0](https://github.com/netlify/primitives/compare/sandbox-v0.1.7...sandbox-v0.2.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **sandbox:** refer to sandboxes by name only ([#901](https://github.com/netlify/primitives/issues/901))
+
+### Features
+
+* **sandbox:** add range reads to files ([#900](https://github.com/netlify/primitives/issues/900)) ([bf68c38](https://github.com/netlify/primitives/commit/bf68c388db309f72ce00a7151ecb42b7788d849d))
+* **sandbox:** refer to sandboxes by name only ([#901](https://github.com/netlify/primitives/issues/901)) ([cfc75dc](https://github.com/netlify/primitives/commit/cfc75dc592281b363f52fa0ead4b59bc0027e5f7))
+* **sandbox:** use control tokens ([#897](https://github.com/netlify/primitives/issues/897)) ([68f5931](https://github.com/netlify/primitives/commit/68f59311c747dc7356a1560922f0169bcd01923c))
+
+
+### Bug Fixes
+
+* **sandbox:** read all process output after the exit ([#899](https://github.com/netlify/primitives/issues/899)) ([ea920b2](https://github.com/netlify/primitives/commit/ea920b2c7822188bbb96f18f39e97607fead3937))
+
 ## [0.1.7](https://github.com/netlify/primitives/compare/sandbox-v0.1.6...sandbox-v0.1.7) (2026-12-04)
 
 
