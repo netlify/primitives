@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.0](https://github.com/netlify/primitives/compare/functions-v6.1.2...functions-v6.2.0) (2026-12-07)
+
+
+### Features
+
+* **functions:** add `includedFiles` to function config type ([#903](https://github.com/netlify/primitives/issues/903)) ([d9fb676](https://github.com/netlify/primitives/commit/d9fb676bd9b5f418127121a2e7cbc83a40331b08))
+
 ## [6.1.2](https://github.com/netlify/primitives/compare/functions-v6.1.1...functions-v6.1.2) (2026-11-23)
 
 
