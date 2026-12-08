@@ -3,9 +3,10 @@ import { type Commands, type Shell, createCommands, createShell } from './comman
 import type { ResolveContext } from './environment.js'
 import { createFiles, type Files } from './files.js'
 import type { Port } from './port.js'
-import { type RequestOptions, send, sendJSON } from './request.js'
+import { type RequestOptions, type SandboxRequest, send, sendJSON } from './request.js'
 import type { Snapshot } from './snapshot.js'
 import type { ControlTokenPayload, SandboxPayload } from './types.js'
+import { waitForPort, type WaitForPortOptions } from './wait_for_port.js'
 
 // The namespace for the Sandbox control plane.
 const SANDBOX_API = '/.netlify/sandbox'
@@ -67,6 +68,7 @@ export class Sandbox {
 
   readonly #client: Client
   readonly #context: ResolveContext
+  readonly #request: SandboxRequest
   #controlToken: ControlTokenPayload | undefined
   #refreshingControlToken: Promise<ControlTokenPayload> | undefined
 
@@ -92,11 +94,13 @@ export class Sandbox {
 
     const url = (path: string) => `https://${this.hostname}${SANDBOX_API}${path}`
 
-    this.commands = createCommands(async <T>(path: string, options?: RequestOptions) => {
+    this.#request = async <T>(path: string, options?: RequestOptions) => {
       const { body } = await sendJSON<T>(fetch, url(path), await this.#token(), options)
 
       return body
-    })
+    }
+
+    this.commands = createCommands(this.#request)
     this.files = createFiles(async (path, options) => send(fetch, url(path), await this.#token(), options))
     this.$ = createShell(this.commands)
   }
@@ -168,6 +172,18 @@ export class Sandbox {
    */
   async exposePort(port: number, options: ExposePortOptions = {}): Promise<Port> {
     return await this.#client.exposePort(this.name, port, options)
+  }
+
+  /**
+   * Resolves once something in the sandbox accepts TCP connections on the port.
+   * Rejects with a `timeout` error when `timeout` runs out first, which is a
+   * minute by default.
+   *
+   *     await sandbox.commands.start(['npm', 'run', 'dev'])
+   *     await sandbox.waitForPort(3000, { timeout: 30_000 })
+   */
+  async waitForPort(port: number, options: WaitForPortOptions = {}): Promise<void> {
+    await waitForPort(this.#request, port, options)
   }
 
   /** Deletes the sandbox at the end of an `await using` scope. */
