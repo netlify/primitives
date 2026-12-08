@@ -1,5 +1,14 @@
 # Changelog
 
+## [5.2.7](https://github.com/netlify/primitives/compare/dev-v5.2.6...dev-v5.2.7) (2026-12-07)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/functions-dev bumped from 2.0.21 to 2.0.22
+
 ## [5.2.6](https://github.com/netlify/primitives/compare/dev-v5.2.5...dev-v5.2.6) (2026-12-04)
 
 
