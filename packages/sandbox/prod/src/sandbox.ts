@@ -30,6 +30,9 @@ const HTTP_CONFLICT = 409
 
 const HTTP_PRECONDITION_FAILED = 412
 
+// How many times we send a request again when the sandbox asks us to retry it.
+const MAX_RETRIES = 5
+
 // The longest we wait before we send a request the sandbox asked us to retry.
 const MAX_RETRY_AFTER_MS = 5_000
 
@@ -189,8 +192,13 @@ export class Sandbox {
 
     const required = withHeaders(options, { [REQUIRE_STATE_HEADER]: PREPARED })
     let response = await sendOnce(this.#fetch, url, await this.#token(), required)
+    let retries = 0
 
-    while (await this.#waitToSendAgain(response, onStart, options.signal)) {
+    while (await this.#waitToSendAgain(response, onStart, retries, options.signal)) {
+      if (response.status !== HTTP_PRECONDITION_FAILED) {
+        retries++
+      }
+
       response = await sendOnce(this.#fetch, url, await this.#token(), required)
     }
 
@@ -204,10 +212,16 @@ export class Sandbox {
   // We call #waitToSendAgain with each response to a request that requires a
   // prepared sandbox. If the sandbox isn't ready for the request, we wait or
   // run the hook, then resolve with `true` so we send it again. Otherwise we
-  // resolve with `false`.
-  async #waitToSendAgain(response: Response, onStart: OnStart, signal?: AbortSignal): Promise<boolean> {
+  // resolve with `false`. `retries` is how many times the sandbox has already
+  // asked us to retry this request.
+  async #waitToSendAgain(
+    response: Response,
+    onStart: OnStart,
+    retries: number,
+    signal?: AbortSignal,
+  ): Promise<boolean> {
     if (response.status !== HTTP_PRECONDITION_FAILED) {
-      return await waitToRetry(response, signal)
+      return retries < MAX_RETRIES && (await waitToRetry(response, signal))
     }
 
     const state = await stateFrom(response)
@@ -216,7 +230,7 @@ export class Sandbox {
       return false
     }
 
-    await response.body?.cancel()
+    await cancelBody(response)
 
     if (state === PREPARING) {
       await sleep(PREPARING_RETRY_MS, signal)
@@ -234,8 +248,6 @@ export class Sandbox {
 
   async #runOnStart(onStart: OnStart): Promise<void> {
     const created = this.#startsCreated
-
-    this.#startsCreated = false
 
     // The hook gets a sandbox without `onStart`, whose requests only run while
     // the sandbox is preparing.
@@ -262,10 +274,7 @@ export class Sandbox {
     // If one of the hook's requests found the sandbox in another state, the
     // sandbox restarted or the lock expired. We leave the state alone and send
     // the original request again, which runs the hook again if it needs to.
-    // This run didn't finish, so the next one gets the same `created`.
     if (sandbox.#stateChanged) {
-      this.#startsCreated = created
-
       return
     }
 
@@ -278,6 +287,10 @@ export class Sandbox {
     }
 
     await this.#setState(PREPARED, PREPARING)
+
+    // We only clear `created` once a run finishes, so a run that doesn't
+    // finish passes it on to the next one.
+    this.#startsCreated = false
   }
 
   // #setState sets the sandbox's state if it's still in the required state,
@@ -291,7 +304,7 @@ export class Sandbox {
       throw await errorFromResponse('PUT', url, response)
     }
 
-    await response.body?.cancel()
+    await cancelBody(response)
 
     return response.ok
   }
@@ -405,14 +418,21 @@ const stateFrom = async (response: Response): Promise<string | undefined> => {
 // which it does with a 409 while it's still stopping. It resolves with whether
 // it waited.
 const waitToRetry = async (response: Response, signal?: AbortSignal): Promise<boolean> => {
-  const retryAfter = response.status === HTTP_CONFLICT ? response.headers.get('retry-after') : null
+  const retryAfter = response.status === HTTP_CONFLICT ? response.headers.get('retry-after')?.trim() : undefined
 
-  if (retryAfter === null) {
+  // We only follow a Retry-After that gives a number of seconds.
+  if (retryAfter === undefined || !/^\d+$/.test(retryAfter)) {
     return false
   }
 
-  await response.body?.cancel()
-  await sleep(Math.min(Number(retryAfter) * 1000 || 0, MAX_RETRY_AFTER_MS), signal)
+  await cancelBody(response)
+  await sleep(Math.min(Number(retryAfter) * 1000, MAX_RETRY_AFTER_MS), signal)
 
   return true
+}
+
+// cancelBody discards a response's body. If the body has already failed, we
+// still go on with whatever we were doing.
+const cancelBody = async (response: Response): Promise<void> => {
+  await response.body?.cancel().catch(() => {})
 }

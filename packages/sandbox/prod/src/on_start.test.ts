@@ -276,6 +276,72 @@ test('sends the request again when the sandbox asks for a retry', async () => {
   expect(fetch).toHaveBeenCalledTimes(3)
 })
 
+test('passes created to the next run of onStart when a run throws', async () => {
+  const fetch = mockFetch(
+    json(payload, 201),
+    notPrepared(),
+    stateSet('preparing'),
+    stateSet('booted'),
+    notPrepared(),
+    stateSet('preparing'),
+    stateSet('prepared'),
+    json({ processes: [] }),
+  )
+  const onStart = vi.fn<OnStart>().mockRejectedValueOnce(new Error('npm install failed'))
+  const sandbox = await getSandbox('build', { ...options, fetch, onStart })
+
+  await expect(sandbox.start()).rejects.toThrow('npm install failed')
+  await sandbox.start()
+
+  expect(onStart.mock.calls.map(([, context]) => context.created)).toEqual([true, true])
+})
+
+const stillStopping = () =>
+  new Response(JSON.stringify({ error: 'workspace is attached to another actor' }), {
+    status: 409,
+    headers: { 'retry-after': '0' },
+  })
+
+test('stops retrying after five retries', async () => {
+  const fetch = mockFetch(json(payload), ...Array.from({ length: 6 }, stillStopping))
+  const sandbox = await getSandbox('build', { ...options, fetch, onStart: vi.fn<OnStart>() })
+
+  await expect(sandbox.commands.run(['ls'])).rejects.toMatchObject({ status: 409 })
+  expect(fetch).toHaveBeenCalledTimes(7)
+})
+
+test("doesn't retry on a Retry-After that isn't a number of seconds", async () => {
+  const fetch = mockFetch(
+    json(payload),
+    new Response(JSON.stringify({ error: 'conflict' }), {
+      status: 409,
+      headers: { 'retry-after': 'Wed, 09 Dec 2026 10:00:00 GMT' },
+    }),
+  )
+  const sandbox = await getSandbox('build', { ...options, fetch, onStart: vi.fn<OnStart>() })
+
+  await expect(sandbox.commands.run(['ls'])).rejects.toMatchObject({ status: 409 })
+  expect(fetch).toHaveBeenCalledTimes(2)
+})
+
+test('retries even when the body of the refused response fails', async () => {
+  const brokenBody = new ReadableStream({
+    start(controller) {
+      controller.error(new Error('connection reset'))
+    },
+  })
+  const fetch = mockFetch(
+    json(payload),
+    new Response(brokenBody, { status: 409, headers: { 'retry-after': '0' } }),
+    commandResult(),
+  )
+  const sandbox = await getSandbox('build', { ...options, fetch, onStart: vi.fn<OnStart>() })
+
+  await sandbox.commands.run(['ls'])
+
+  expect(fetch).toHaveBeenCalledTimes(3)
+})
+
 test('fails on a 409 without a Retry-After', async () => {
   const fetch = mockFetch(json(payload), json({ error: 'conflict' }, 409))
   const sandbox = await getSandbox('build', { ...options, fetch, onStart: vi.fn<OnStart>() })
