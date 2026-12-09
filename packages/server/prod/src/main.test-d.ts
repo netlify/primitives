@@ -55,7 +55,7 @@ test('Health check hooks return a report, or nothing, synchronously or not', () 
 
 test('Context has the members servers provide at runtime', () => {
   expectTypeOf<Context>().not.toHaveProperty('next')
-  expectTypeOf<Context>().not.toHaveProperty('params')
+  expectTypeOf<Context>().toHaveProperty('params')
   expectTypeOf<Context>().toHaveProperty('rewrite')
   expectTypeOf<Context>().toHaveProperty('geo')
   expectTypeOf(getContext).returns.toEqualTypeOf<Context>()

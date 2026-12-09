@@ -82,6 +82,7 @@ export interface EdgeFunctionContext extends BaseContext, LegacyContext {
 /** {@link https://docs.netlify.com/build/server/api/#context} */
 export interface ServerContext extends BaseContext, LegacyContext {
   deploy: DeployWithBranch
+  params: Record<string, string>
 }
 
 /** Members of every kind of compute. Prefer the type of the one you're writing. */

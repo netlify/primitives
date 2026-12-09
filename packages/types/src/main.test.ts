@@ -29,7 +29,7 @@ test('Each kind of compute has the context members its docs list', () => {
   expectTypeOf<EdgeFunctionContext>().toHaveProperty('params')
 
   expectTypeOf<ServerContext>().not.toHaveProperty('next')
-  expectTypeOf<ServerContext>().not.toHaveProperty('params')
+  expectTypeOf<ServerContext>().toHaveProperty('params')
   expectTypeOf<ServerContext>().toHaveProperty('rewrite')
   expectTypeOf<ServerContext>().toHaveProperty('json')
   expectTypeOf<ServerContext>().toHaveProperty('log')

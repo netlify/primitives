@@ -40,7 +40,7 @@ The package includes TypeScript definitions for:
   [Netlify Edge Function](https://docs.netlify.com/build/edge-functions/api/#netlify-specific-context-object), which
   adds `next()` to call the next item in the request chain
 - `ServerContext`: the context object of a request handled by a
-  [Netlify Server](https://docs.netlify.com/build/server/api/#context), which has no `params` or `next()`
+  [Netlify Server](https://docs.netlify.com/build/server/api/#context), which has no `next()`
 - `Context`: a context object with the members of all of the above, for code that runs on more than one kind of compute.
   Prefer the type of the compute you're writing.
 - `NetlifyGlobal`: Type definitions for Netlify's global variables
