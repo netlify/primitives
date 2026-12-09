@@ -11,6 +11,7 @@ export type SandboxErrorCode =
   | 'output_truncated'
   | 'file_error'
   | 'range_not_satisfiable'
+  | 'timeout'
   | 'config_mismatch'
   | 'missing_environment'
   | 'unknown'
