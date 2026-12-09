@@ -276,6 +276,27 @@ test('sends the request again when the sandbox asks for a retry', async () => {
   expect(fetch).toHaveBeenCalledTimes(3)
 })
 
+test('runs onStart before waitForPort checks the port', async () => {
+  const fetch = mockFetch(
+    json(payload, 201),
+    notPrepared(),
+    stateSet('preparing'),
+    stateSet('prepared'),
+    json({ ready: true }),
+  )
+  const onStart = vi.fn<OnStart>()
+  const sandbox = await getSandbox('build', { ...options, fetch, onStart })
+
+  await sandbox.waitForPort(3000)
+
+  expect(onStart).toHaveBeenCalledOnce()
+
+  const check = callOf(fetch, 4)
+
+  expect(check.url).toContain('/ports/3000/ready')
+  expect(check.headers['x-netlify-sandbox-require-state']).toBe('prepared')
+})
+
 test('passes created to the next run of onStart when a run throws', async () => {
   const fetch = mockFetch(
     json(payload, 201),
