@@ -68,7 +68,8 @@ export const send = async (
       return response
     }
 
-    await response.body?.cancel()
+    // If the body has already failed, we still retry.
+    await response.body?.cancel().catch(() => {})
     await sleep(delay, options.signal)
   }
 }

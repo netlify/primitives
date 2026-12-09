@@ -52,6 +52,24 @@ describe('send', () => {
     expect(fetch).toHaveBeenCalledTimes(2)
   })
 
+  test('retries even when the body of the refused response fails', async () => {
+    const brokenBody = new ReadableStream({
+      start(controller) {
+        controller.error(new Error('connection reset'))
+      },
+    })
+    const fetch = mockFetch(
+      new Response(brokenBody, { status: 429, headers: { 'retry-after': '1' } }),
+      json({ ok: true }),
+    )
+
+    const sent = send(fetch, url, 'token')
+    await vi.advanceTimersByTimeAsync(1_000)
+
+    expect((await sent).status).toBe(200)
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
   test('does not retry a 409 without Retry-After', async () => {
     const fetch = mockFetch(json({ error: 'path is a directory' }, 409))
 
