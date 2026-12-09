@@ -27,6 +27,25 @@ export const send = async (
   fetch: typeof globalThis.fetch,
   url: string,
   token: string,
+  options: RawRequestOptions = {},
+): Promise<Response> => {
+  const response = await sendOnce(fetch, url, token, options)
+
+  if (!response.ok) {
+    throw await errorFromResponse(options.method ?? 'GET', url, response)
+  }
+
+  return response
+}
+
+/**
+ * Sends an authenticated request and resolves with the response, whatever its
+ * status. Rejects with a `SandboxError` only when the request can't be sent.
+ */
+export const sendOnce = async (
+  fetch: typeof globalThis.fetch,
+  url: string,
+  token: string,
   { body, headers, method = 'GET', signal }: RawRequestOptions = {},
 ): Promise<Response> => {
   const init: RequestInit & { duplex?: 'half' } = {
@@ -42,10 +61,8 @@ export const send = async (
     init.duplex = 'half'
   }
 
-  let response: Response
-
   try {
-    response = await fetch(url, init)
+    return await fetch(url, init)
   } catch (error) {
     // A request the caller aborted rejects with the reason they gave.
     if (signal?.aborted) {
@@ -56,12 +73,6 @@ export const send = async (
 
     throw new SandboxError('unavailable', `${method} ${url} could not be sent: ${reason}`, { cause: error })
   }
-
-  if (!response.ok) {
-    throw await errorFromResponse(method, url, response)
-  }
-
-  return response
 }
 
 export const HTTP_CREATED = 201
@@ -75,6 +86,21 @@ interface JSONResponse<T> {
   body: T
 }
 
+/** Builds the raw options for a JSON request. */
+export const jsonRequest = ({ body, method = 'POST', signal }: RequestOptions = {}): RawRequestOptions => ({
+  method,
+  headers: { accept: 'application/json', 'content-type': 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+  signal,
+})
+
+/** Reads a JSON response body, which is `undefined` when the response has none. */
+export const readJSON = async <T>(response: Response): Promise<T> => {
+  const text = await response.text()
+
+  return (text === '' ? undefined : JSON.parse(text)) as T
+}
+
 /**
  * Sends an authenticated JSON request and resolves with the response's status
  * and parsed body. Rejects with a `SandboxError` when the request fails.
@@ -83,16 +109,9 @@ export const sendJSON = async <T>(
   fetch: typeof globalThis.fetch,
   url: string,
   token: string,
-  { body, method = 'POST', signal }: RequestOptions = {},
+  options: RequestOptions = {},
 ): Promise<JSONResponse<T>> => {
-  const response = await send(fetch, url, token, {
-    method,
-    headers: { accept: 'application/json', 'content-type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal,
-  })
+  const response = await send(fetch, url, token, jsonRequest(options))
 
-  const text = await response.text()
-
-  return { status: response.status, body: (text === '' ? undefined : JSON.parse(text)) as T }
+  return { status: response.status, body: await readJSON<T>(response) }
 }

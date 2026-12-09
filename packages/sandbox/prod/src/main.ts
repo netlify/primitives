@@ -11,7 +11,7 @@ export type { FileContents, FileEntry, Files, ReadFileOptions, RemoveFileOptions
 export { deleteSandbox, getSandbox, type SandboxOptions } from './get_sandbox.js'
 export { Port } from './port.js'
 export { type OutputChunk, type PollOptions, Process } from './process.js'
-export { Sandbox } from './sandbox.js'
+export { type OnStart, Sandbox, type StartContext } from './sandbox.js'
 export type { Size } from './size.js'
 export { Snapshot } from './snapshot.js'
 export { deleteSnapshot, listSnapshots, type SnapshotsOptions } from './snapshots.js'
