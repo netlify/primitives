@@ -142,6 +142,10 @@ export class Client {
     await this.#request(`/sandbox/${pathSegment(name)}`, { method: 'DELETE', signal: options.signal })
   }
 
+  async stop(name: string, options: { signal?: AbortSignal } = {}): Promise<void> {
+    await this.#request(`/sandbox/${pathSegment(name)}/stop`, { signal: options.signal })
+  }
+
   async snapshot(name: string, options: SnapshotOptions = {}): Promise<Snapshot> {
     const payload = await this.#request<SnapshotPayload>(`/sandbox/${pathSegment(name)}/snapshots`, {
       body: { expires_after_seconds: options.expiresAfterSeconds },
