@@ -242,6 +242,10 @@ export class Sandbox {
       return true
     }
 
+    // A caller that has given up doesn't start the hook. Once we've claimed
+    // the sandbox, we run the hook to the end, because other clients wait on it.
+    signal?.throwIfAborted()
+
     // The client that moves the state to preparing runs the hook.
     if (await this.#setState(PREPARING, BOOTED)) {
       await this.#runOnStart(onStart)

@@ -276,6 +276,25 @@ test('sends the request again when the sandbox asks for a retry', async () => {
   expect(fetch).toHaveBeenCalledTimes(3)
 })
 
+test("doesn't start onStart for a request whose caller has aborted", async () => {
+  const controller = new AbortController()
+  const fetch = mockFetch(json(payload, 201))
+
+  fetch.mockImplementationOnce(() => {
+    controller.abort(new Error('gave up'))
+
+    return Promise.resolve(notPrepared())
+  })
+
+  const onStart = vi.fn<OnStart>()
+  const sandbox = await getSandbox('build', { ...options, fetch, onStart })
+
+  await expect(sandbox.commands.run(['ls'], { signal: controller.signal })).rejects.toThrow('gave up')
+
+  expect(onStart).not.toHaveBeenCalled()
+  expect(fetch).toHaveBeenCalledTimes(2)
+})
+
 test('runs onStart before waitForPort checks the port', async () => {
   const fetch = mockFetch(
     json(payload, 201),
