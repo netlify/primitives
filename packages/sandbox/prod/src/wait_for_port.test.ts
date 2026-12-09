@@ -77,6 +77,29 @@ test('rejects with a timeout error once the timeout runs out', async () => {
   expect((error as SandboxError).message).toContain('port 3000')
 })
 
+test("doesn't time out early when the timeout is longer than a timer can wait", async () => {
+  vi.useFakeTimers()
+
+  const fetch = mockFetch(json(payload, 201))
+  fetch.mockImplementation(holdUntilAborted)
+  const sandbox = await getSandbox('build', { ...options, fetch })
+  const controller = new AbortController()
+  let settled = false
+
+  const waiting = sandbox
+    .waitForPort(3000, { timeout: 2 ** 31, signal: controller.signal })
+    .catch((error: unknown) => error)
+    .finally(() => {
+      settled = true
+    })
+
+  await vi.advanceTimersByTimeAsync(1000)
+  expect(settled).toBe(false)
+
+  controller.abort(new Error('done'))
+  expect(((await waiting) as Error).message).toBe('done')
+})
+
 test('waits until the signal aborts when the timeout is Infinity', async () => {
   vi.useFakeTimers()
 

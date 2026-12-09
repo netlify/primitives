@@ -9,6 +9,9 @@ const PORT_WAIT_MS = 25_000
 
 const MAX_PORT = 65_535
 
+/** The longest delay a timer can wait. Node fires a timer with a longer delay after 1ms. */
+const MAX_TIMER_MS = 2 ** 31 - 1
+
 export interface WaitForPortOptions {
   /**
    * How long to wait for the port, in milliseconds. Defaults to a minute. Pass
@@ -47,14 +50,16 @@ export const waitForPort = async (
     `nothing in the sandbox accepted connections on port ${String(port)} within ${String(timeout)}ms`,
   )
 
-  // We cut a check short when our own timeout runs out.
+  // We cut a check short when our own timeout runs out. A timeout too long for
+  // a timer only ends between checks.
   const deadline = Date.now() + timeout
   const timer = new AbortController()
-  const timerID = Number.isFinite(timeout)
-    ? setTimeout(() => {
-        timer.abort(timedOut)
-      }, timeout)
-    : undefined
+  const timerID =
+    timeout <= MAX_TIMER_MS
+      ? setTimeout(() => {
+          timer.abort(timedOut)
+        }, timeout)
+      : undefined
   const checkSignal = signal === undefined ? timer.signal : AbortSignal.any([signal, timer.signal])
 
   try {
