@@ -1,6 +1,7 @@
 import type { CommandResult } from './commands.js'
 import { SandboxError } from './error.js'
 import type { SandboxRequest } from './request.js'
+import { sleep } from './sleep.js'
 
 /** How long we ask the sandbox to hold a read open when there is no new output. */
 const OUTPUT_WAIT_MS = 25_000
@@ -219,26 +220,4 @@ export class Process {
 
     return this
   }
-}
-
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(signal.reason as Error)
-
-      return
-    }
-
-    const onAbort = () => {
-      clearTimeout(timer)
-      reject(signal?.reason as Error)
-    }
-
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort)
-      resolve()
-    }, ms)
-
-    signal?.addEventListener('abort', onAbort, { once: true })
-  })
 }
