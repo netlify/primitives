@@ -20,7 +20,7 @@ test('Exports types', () => {
   expectTypeOf<NetlifyGlobal>().toExtend<object>()
 })
 
-test('Each kind of compute has the context members its docs list', () => {
+test('Each kind of compute has the context members it gets at runtime', () => {
   expectTypeOf<FunctionContext>().toHaveProperty('params')
   expectTypeOf<FunctionContext>().not.toHaveProperty('next')
   expectTypeOf<FunctionContext['deploy']>().toHaveProperty('branch')
@@ -28,12 +28,7 @@ test('Each kind of compute has the context members its docs list', () => {
   expectTypeOf<EdgeFunctionContext>().toHaveProperty('next')
   expectTypeOf<EdgeFunctionContext>().toHaveProperty('params')
 
-  expectTypeOf<ServerContext>().not.toHaveProperty('next')
-  expectTypeOf<ServerContext>().toHaveProperty('params')
-  expectTypeOf<ServerContext>().toHaveProperty('rewrite')
-  expectTypeOf<ServerContext>().toHaveProperty('json')
-  expectTypeOf<ServerContext>().toHaveProperty('log')
-  expectTypeOf<ServerContext['deploy']>().toHaveProperty('branch')
+  expectTypeOf<ServerContext>().toEqualTypeOf<FunctionContext>()
 })
 
 test('Context has the members of every kind of compute', () => {
