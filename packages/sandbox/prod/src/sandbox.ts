@@ -122,13 +122,12 @@ export class Sandbox {
   // Whether the next run of `onStart` gets `created` set to `true`.
   #startsCreated: boolean
 
-  // The state we require on every request. We only set it on the sandbox we
-  // give to `onStart`.
-  #requiredState: string | undefined
+  // The ID of the preparation we're running. We only set it on the sandbox we
+  // give to `onStart`, whose requests only run while that preparation lasts.
+  #preparationID: string | undefined
 
-  // Whether one of our requests found the sandbox in another state than the
-  // one we required.
-  #stateChanged = false
+  // Whether one of our requests got a 412 because our preparation had ended.
+  #preparationEnded = false
 
   constructor(
     payload: SandboxPayload,
@@ -172,9 +171,9 @@ export class Sandbox {
 
     // We can't send a stream twice, so a stream upload doesn't wait for the hook.
     if (onStart === undefined || options.body instanceof ReadableStream) {
-      const required = this.#requiredState
+      const preparationID = this.#preparationID
 
-      if (required === undefined) {
+      if (preparationID === undefined) {
         return await send(this.#fetch, url, await this.#token(), options)
       }
 
@@ -183,11 +182,11 @@ export class Sandbox {
           this.#fetch,
           url,
           await this.#token(),
-          withHeaders(options, { [REQUIRE_STATE_HEADER]: required }),
+          withHeaders(options, { [REQUIRE_STATE_HEADER]: preparingWith(preparationID) }),
         )
       } catch (error) {
         if (error instanceof SandboxError && error.status === HTTP_PRECONDITION_FAILED) {
-          this.#stateChanged = true
+          this.#preparationEnded = true
         }
 
         throw error
@@ -242,19 +241,22 @@ export class Sandbox {
       return true
     }
 
-    // A caller that has given up doesn't start the hook. Once we've claimed
-    // the sandbox, we run the hook to the end, because other clients wait on it.
+    // A caller that has given up doesn't start the hook. Once we've started
+    // preparing the sandbox, we run the hook to the end, because other clients
+    // wait on it.
     signal?.throwIfAborted()
 
     // The client that moves the state to preparing runs the hook.
-    if (await this.#setState(PREPARING, BOOTED)) {
-      await this.#runOnStart(onStart)
+    const preparationID = await this.#startPreparing()
+
+    if (preparationID !== undefined) {
+      await this.#runOnStart(onStart, preparationID)
     }
 
     return true
   }
 
-  async #runOnStart(onStart: OnStart): Promise<void> {
+  async #runOnStart(onStart: OnStart, preparationID: string): Promise<void> {
     const created = this.#startsCreated
 
     // The hook gets a sandbox without `onStart`, whose requests only run while
@@ -267,7 +269,7 @@ export class Sandbox {
       this.#client,
     )
 
-    sandbox.#requiredState = PREPARING
+    sandbox.#preparationID = preparationID
 
     let failed = false
     let hookError: unknown
@@ -279,31 +281,64 @@ export class Sandbox {
       hookError = error
     }
 
-    // If one of the hook's requests found the sandbox in another state, the
-    // sandbox restarted or the lock expired. We leave the state alone and send
-    // the original request again, which runs the hook again if it needs to.
-    if (sandbox.#stateChanged) {
+    // If one of the hook's requests got a 412, our preparation has ended,
+    // because the sandbox restarted or the preparation expired. We leave the state alone and
+    // send the original request again, which runs the hook again if it needs
+    // to.
+    if (sandbox.#preparationEnded) {
       return
     }
 
     if (failed) {
       // We set the sandbox back to booted, so the next request runs the
       // hook again.
-      await this.#setState(BOOTED, PREPARING).catch(() => {})
+      await this.#setState(BOOTED, preparationID).catch(() => {})
 
       throw hookError
     }
 
-    await this.#setState(PREPARED, PREPARING)
+    // If our preparation ended just before we finished, we leave the state alone,
+    // the same way.
+    if (!(await this.#setState(PREPARED, preparationID))) {
+      return
+    }
 
     // We only clear `created` once a run finishes, so a run that doesn't
     // finish passes it on to the next one.
     this.#startsCreated = false
   }
 
-  // #setState sets the sandbox's state if it's still in the required state,
-  // and returns whether it did.
-  async #setState(state: string, required: string): Promise<boolean> {
+  // #startPreparing sets the state to preparing if the sandbox is booted, and
+  // returns the preparation ID we got back. It returns `undefined` when another
+  // client got there first.
+  async #startPreparing(): Promise<string | undefined> {
+    const response = await this.#putState(PREPARING, BOOTED)
+
+    if (!response.ok) {
+      await cancelBody(response)
+
+      return undefined
+    }
+
+    const { preparation_id: preparationID } = await readJSON<{ preparation_id: string }>(response)
+
+    return preparationID
+  }
+
+  // #setState ends our preparation by setting the sandbox's state, if the
+  // preparation is still ours, and returns whether it did.
+  async #setState(state: string, preparationID: string): Promise<boolean> {
+    const response = await this.#putState(state, preparingWith(preparationID))
+
+    await cancelBody(response)
+
+    return response.ok
+  }
+
+  // #putState sends a request to set the sandbox's state if it's in the
+  // required state. It resolves with the response when the sandbox sets the
+  // state or answers with a 412.
+  async #putState(state: string, required: string): Promise<Response> {
     const url = this.#url('/state')
     const options = withHeaders(jsonRequest({ method: 'PUT', body: { state } }), { [REQUIRE_STATE_HEADER]: required })
     const response = await sendOnce(this.#fetch, url, await this.#token(), options)
@@ -312,9 +347,7 @@ export class Sandbox {
       throw await errorFromResponse('PUT', url, response)
     }
 
-    await cancelBody(response)
-
-    return response.ok
+    return response
   }
 
   #url(path: string): string {
@@ -423,6 +456,10 @@ export class Sandbox {
     await this.delete()
   }
 }
+
+// preparingWith returns the state we require while we run the preparation with
+// this ID.
+const preparingWith = (preparationID: string): string => `${PREPARING}:${preparationID}`
 
 const withHeaders = (options: RawRequestOptions, headers: Record<string, string>): RawRequestOptions => ({
   ...options,
