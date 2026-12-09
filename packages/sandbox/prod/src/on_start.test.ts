@@ -17,6 +17,8 @@ const locked = () => stateMismatch('preparing')
 
 const stateSet = (state: string) => json({ state })
 
+const preparationStarted = (id = 'preparation-1') => json({ state: 'preparing', preparation_id: id })
+
 const commandResult = () => json({ exit_code: 0, stdout: 'ok', stderr: '' })
 
 afterEach(() => {
@@ -27,7 +29,7 @@ test('runs onStart before the first request to a sandbox that getSandbox created
   const fetch = mockFetch(
     json(payload, 201),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     commandResult(),
     stateSet('prepared'),
     json({ processes: [] }),
@@ -61,13 +63,13 @@ test('runs onStart before the first request to a sandbox that getSandbox created
   const hook = callOf(fetch, 3)
 
   expect(hook.url).toBe(`${controlPlane}/commands`)
-  expect(hook.headers['x-netlify-sandbox-require-state']).toBe('preparing')
+  expect(hook.headers['x-netlify-sandbox-require-state']).toBe('preparing:preparation-1')
 
   const prepared = callOf(fetch, 4)
 
   expect(prepared.url).toBe(`${controlPlane}/state`)
   expect(prepared.body).toEqual({ state: 'prepared' })
-  expect(prepared.headers['x-netlify-sandbox-require-state']).toBe('preparing')
+  expect(prepared.headers['x-netlify-sandbox-require-state']).toBe('preparing:preparation-1')
 
   const again = callOf(fetch, 5)
 
@@ -87,7 +89,7 @@ test("doesn't send requests to a sandbox that getSandbox found", async () => {
 })
 
 test('runs onStart before the request that started the sandbox', async () => {
-  const fetch = mockFetch(json(payload), notPrepared(), stateSet('preparing'), stateSet('prepared'), commandResult())
+  const fetch = mockFetch(json(payload), notPrepared(), preparationStarted(), stateSet('prepared'), commandResult())
   const order: string[] = []
   const sandbox = await getSandbox('build', {
     ...options,
@@ -111,11 +113,11 @@ test('only passes created to the first run of onStart', async () => {
   const fetch = mockFetch(
     json(payload, 201),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     stateSet('prepared'),
     json({ processes: [] }),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     stateSet('prepared'),
     json({ processes: [] }),
   )
@@ -129,7 +131,7 @@ test('only passes created to the first run of onStart', async () => {
 })
 
 test('sets the sandbox back to booted and fails the call when onStart throws', async () => {
-  const fetch = mockFetch(json(payload), notPrepared(), stateSet('preparing'), stateSet('booted'))
+  const fetch = mockFetch(json(payload), notPrepared(), preparationStarted(), stateSet('booted'))
   const sandbox = await getSandbox('build', {
     ...options,
     fetch,
@@ -144,7 +146,7 @@ test('sets the sandbox back to booted and fails the call when onStart throws', a
 
   expect(reset.url).toBe(`${controlPlane}/state`)
   expect(reset.body).toEqual({ state: 'booted' })
-  expect(reset.headers['x-netlify-sandbox-require-state']).toBe('preparing')
+  expect(reset.headers['x-netlify-sandbox-require-state']).toBe('preparing:preparation-1')
   expect(fetch).toHaveBeenCalledTimes(4)
 })
 
@@ -153,10 +155,10 @@ test('runs onStart again when the sandbox restarts while it runs', async () => {
   const fetch = mockFetch(
     json(payload, 201),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     restarted(),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     commandResult(),
     stateSet('prepared'),
     json({ processes: [] }),
@@ -184,10 +186,10 @@ test('runs onStart again when the hook catches the error from a restart', async 
   const fetch = mockFetch(
     json(payload),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     json({ error: 'the sandbox is booted, not preparing', state: 'booted' }, 412),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     commandResult(),
     stateSet('prepared'),
     commandResult(),
@@ -207,7 +209,7 @@ test("sends the hook's stream uploads with the state it requires", async () => {
   const fetch = mockFetch(
     json(payload),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     new Response(null, { status: 204 }),
     stateSet('prepared'),
     commandResult(),
@@ -223,8 +225,30 @@ test("sends the hook's stream uploads with the state it requires", async () => {
   await sandbox.commands.run(['ls'])
 
   const [, init = {}] = fetch.mock.calls[3]
+  const headers = init.headers as Record<string, string>
 
-  expect((init.headers as Record<string, string>)['x-netlify-sandbox-require-state']).toBe('preparing')
+  expect(headers['x-netlify-sandbox-require-state']).toBe('preparing:preparation-1')
+})
+
+test('passes created to the next run of onStart when its preparation ends just before a run finishes', async () => {
+  const fetch = mockFetch(
+    json(payload, 201),
+    notPrepared(),
+    preparationStarted('preparation-1'),
+    stateMismatch('booted'),
+    notPrepared(),
+    preparationStarted('preparation-2'),
+    stateSet('prepared'),
+    commandResult(),
+  )
+  const onStart = vi.fn<OnStart>()
+  const sandbox = await getSandbox('build', { ...options, fetch, onStart })
+
+  await sandbox.commands.run(['ls'])
+
+  expect(onStart.mock.calls.map(([, context]) => context.created)).toEqual([true, true])
+  expect(callOf(fetch, 3).headers['x-netlify-sandbox-require-state']).toBe('preparing:preparation-1')
+  expect(callOf(fetch, 6).headers['x-netlify-sandbox-require-state']).toBe('preparing:preparation-2')
 })
 
 test('waits while another client runs its hook', async () => {
@@ -299,7 +323,7 @@ test('runs onStart before waitForPort checks the port', async () => {
   const fetch = mockFetch(
     json(payload, 201),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     stateSet('prepared'),
     json({ ready: true }),
   )
@@ -320,10 +344,10 @@ test('passes created to the next run of onStart when a run throws', async () => 
   const fetch = mockFetch(
     json(payload, 201),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     stateSet('booted'),
     notPrepared(),
-    stateSet('preparing'),
+    preparationStarted(),
     stateSet('prepared'),
     json({ processes: [] }),
   )
