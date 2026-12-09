@@ -4,10 +4,20 @@ import type { ResolveContext } from './environment.js'
 import { SandboxError, errorFromResponse } from './error.js'
 import { createFiles, type Files } from './files.js'
 import type { Port } from './port.js'
-import { type RawRequestOptions, type RequestOptions, jsonRequest, readJSON, send, sendOnce } from './request.js'
+import {
+  type RawRequestOptions,
+  type RequestOptions,
+  type SandboxRequest,
+  jsonRequest,
+  readJSON,
+  send,
+  sendOnce,
+  waitToRetry,
+} from './request.js'
 import { sleep } from './sleep.js'
 import type { Snapshot } from './snapshot.js'
 import type { ControlTokenPayload, SandboxPayload } from './types.js'
+import { waitForPort, type WaitForPortOptions } from './wait_for_port.js'
 
 // The namespace for the Sandbox control plane.
 const SANDBOX_API = '/.netlify/sandbox'
@@ -26,15 +36,7 @@ const PREPARED = 'prepared'
 // How long we wait before we try again while another client runs its hook.
 const PREPARING_RETRY_MS = 1_000
 
-const HTTP_CONFLICT = 409
-
 const HTTP_PRECONDITION_FAILED = 412
-
-// How many times we send a request again when the sandbox asks us to retry it.
-const MAX_RETRIES = 5
-
-// The longest we wait before we send a request the sandbox asked us to retry.
-const MAX_RETRY_AFTER_MS = 5_000
 
 export interface StartContext {
   /**
@@ -113,6 +115,7 @@ export class Sandbox {
   readonly #fetch: typeof globalThis.fetch
   readonly #payload: SandboxPayload
   readonly #onStart: OnStart | undefined
+  readonly #request: SandboxRequest
   #controlToken: ControlTokenPayload | undefined
   #refreshingControlToken: Promise<ControlTokenPayload> | undefined
 
@@ -152,9 +155,10 @@ export class Sandbox {
     this.#controlToken = payload.control_token
     this.#startsCreated = created
 
-    this.commands = createCommands(async <T>(path: string, options?: RequestOptions) =>
-      readJSON<T>(await this.#send(path, jsonRequest(options))),
-    )
+    this.#request = async <T>(path: string, options?: RequestOptions) =>
+      readJSON<T>(await this.#send(path, jsonRequest(options)))
+
+    this.commands = createCommands(this.#request)
     this.files = createFiles((path, options) => this.#send(path, options))
     this.$ = createShell(this.commands)
   }
@@ -221,7 +225,7 @@ export class Sandbox {
     signal?: AbortSignal,
   ): Promise<boolean> {
     if (response.status !== HTTP_PRECONDITION_FAILED) {
-      return retries < MAX_RETRIES && (await waitToRetry(response, signal))
+      return await waitToRetry(response, retries, signal)
     }
 
     const state = await stateFrom(response)
@@ -398,6 +402,18 @@ export class Sandbox {
     return await this.#client.exposePort(this.name, port, options)
   }
 
+  /**
+   * Resolves once something in the sandbox accepts TCP connections on the port.
+   * Rejects with a `timeout` error when `timeout` runs out first, which is a
+   * minute by default.
+   *
+   *     await sandbox.commands.start(['npm', 'run', 'dev'])
+   *     await sandbox.waitForPort(3000, { timeout: 30_000 })
+   */
+  async waitForPort(port: number, options: WaitForPortOptions = {}): Promise<void> {
+    await waitForPort(this.#request, port, options)
+  }
+
   /** Deletes the sandbox at the end of an `await using` scope. */
   async [Symbol.asyncDispose](): Promise<void> {
     await this.delete()
@@ -420,23 +436,6 @@ const stateFrom = async (response: Response): Promise<string | undefined> => {
   } catch {
     return undefined
   }
-}
-
-// waitToRetry waits when the sandbox asked us to send a request again later,
-// which it does with a 409 while it's still stopping. It resolves with whether
-// it waited.
-const waitToRetry = async (response: Response, signal?: AbortSignal): Promise<boolean> => {
-  const retryAfter = response.status === HTTP_CONFLICT ? response.headers.get('retry-after')?.trim() : undefined
-
-  // We only follow a Retry-After that gives a number of seconds.
-  if (retryAfter === undefined || !/^\d+$/.test(retryAfter)) {
-    return false
-  }
-
-  await cancelBody(response)
-  await sleep(Math.min(Number(retryAfter) * 1000, MAX_RETRY_AFTER_MS), signal)
-
-  return true
 }
 
 // cancelBody discards a response's body. If the body has already failed, we
