@@ -2,7 +2,7 @@ import { getEnvironmentContext, type ResolveContext } from './environment.js'
 import { MissingSandboxEnvironmentError, SandboxConfigMismatchError, SandboxError } from './error.js'
 import { type RequestOptions, HTTP_CREATED, sendJSON } from './request.js'
 import { Port } from './port.js'
-import { Sandbox } from './sandbox.js'
+import { type OnStart, Sandbox } from './sandbox.js'
 import { sizeInMB, type Size } from './size.js'
 import { Snapshot } from './snapshot.js'
 import type { ControlTokenPayload, NetworkPolicy, PortPayload, SandboxPayload, SnapshotPayload } from './types.js'
@@ -120,22 +120,22 @@ export class Client {
   }
 
   /** Creates a sandbox with a generated name. */
-  async create(options: CreateSandboxOptions = {}): Promise<Sandbox> {
+  async create(options: CreateSandboxOptions = {}, onStart?: OnStart): Promise<Sandbox> {
     const { body } = await this.#requestSandbox(createBody(options), options.signal)
 
-    return new Sandbox(body, true, this.#fetch, this.#context, this)
+    return new Sandbox(body, true, this.#fetch, this.#context, this, onStart)
   }
 
   /**
    * Resolves the sandbox with this name, creating one if it doesn't already
    * exist.
    */
-  async resolve(name: string, options: CreateSandboxOptions = {}): Promise<Sandbox> {
+  async resolve(name: string, options: CreateSandboxOptions = {}, onStart?: OnStart): Promise<Sandbox> {
     const { body, status } = await this.#requestSandbox({ name, ...createBody(options) }, options.signal)
 
     assertResourcesMatch(name, options, body)
 
-    return new Sandbox(body, status === HTTP_CREATED, this.#fetch, this.#context, this)
+    return new Sandbox(body, status === HTTP_CREATED, this.#fetch, this.#context, this, onStart)
   }
 
   async delete(name: string, options: { signal?: AbortSignal } = {}): Promise<void> {

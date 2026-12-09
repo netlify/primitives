@@ -56,29 +56,50 @@ export const send = async (
   token: string,
   options: RawRequestOptions = {},
 ): Promise<Response> => {
-  for (let retries = 0; ; retries++) {
-    const response = await sendOnce(fetch, url, token, options)
-    const delay = retryAfterMs(response)
+  let response = await sendOnce(fetch, url, token, options)
 
-    if (delay === undefined || retries === MAX_RETRIES || options.body instanceof ReadableStream) {
-      if (!response.ok) {
-        throw await errorFromResponse(options.method ?? 'GET', url, response)
-      }
-
-      return response
+  // We can't send a stream again, because we've already read it.
+  if (!(options.body instanceof ReadableStream)) {
+    for (let retries = 0; await waitToRetry(response, retries, options.signal); retries++) {
+      response = await sendOnce(fetch, url, token, options)
     }
-
-    // If the body has already failed, we still retry.
-    await response.body?.cancel().catch(() => {})
-    await sleep(delay, options.signal)
   }
+
+  if (!response.ok) {
+    throw await errorFromResponse(options.method ?? 'GET', url, response)
+  }
+
+  return response
 }
 
-const sendOnce = async (
+/**
+ * Waits as long as a refused request asks us to, then resolves with `true` so
+ * we send it again. Resolves with `false` straight away when it doesn't ask
+ * for a retry, or when we've already retried it `MAX_RETRIES` times.
+ */
+export const waitToRetry = async (response: Response, retries: number, signal?: AbortSignal): Promise<boolean> => {
+  const delay = retryAfterMs(response)
+
+  if (delay === undefined || retries >= MAX_RETRIES) {
+    return false
+  }
+
+  // If the body has already failed, we still retry.
+  await response.body?.cancel().catch(() => {})
+  await sleep(delay, signal)
+
+  return true
+}
+
+/**
+ * Sends an authenticated request and resolves with the response, whatever its
+ * status. Rejects with a `SandboxError` only when the request can't be sent.
+ */
+export const sendOnce = async (
   fetch: typeof globalThis.fetch,
   url: string,
   token: string,
-  { body, headers, method = 'GET', signal }: RawRequestOptions,
+  { body, headers, method = 'GET', signal }: RawRequestOptions = {},
 ): Promise<Response> => {
   const init: RequestInit & { duplex?: 'half' } = {
     method,
@@ -118,6 +139,21 @@ interface JSONResponse<T> {
   body: T
 }
 
+/** Builds the raw options for a JSON request. */
+export const jsonRequest = ({ body, method = 'POST', signal }: RequestOptions = {}): RawRequestOptions => ({
+  method,
+  headers: { accept: 'application/json', 'content-type': 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+  signal,
+})
+
+/** Reads a JSON response body, which is `undefined` when the response has none. */
+export const readJSON = async <T>(response: Response): Promise<T> => {
+  const text = await response.text()
+
+  return (text === '' ? undefined : JSON.parse(text)) as T
+}
+
 /**
  * Sends an authenticated JSON request and resolves with the response's status
  * and parsed body. Rejects with a `SandboxError` when the request fails.
@@ -126,16 +162,9 @@ export const sendJSON = async <T>(
   fetch: typeof globalThis.fetch,
   url: string,
   token: string,
-  { body, method = 'POST', signal }: RequestOptions = {},
+  options: RequestOptions = {},
 ): Promise<JSONResponse<T>> => {
-  const response = await send(fetch, url, token, {
-    method,
-    headers: { accept: 'application/json', 'content-type': 'application/json' },
-    body: body === undefined ? undefined : JSON.stringify(body),
-    signal,
-  })
+  const response = await send(fetch, url, token, jsonRequest(options))
 
-  const text = await response.text()
-
-  return { status: response.status, body: (text === '' ? undefined : JSON.parse(text)) as T }
+  return { status: response.status, body: await readJSON<T>(response) }
 }

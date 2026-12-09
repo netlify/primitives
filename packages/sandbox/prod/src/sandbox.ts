@@ -1,15 +1,59 @@
 import type { Client, ExposePortOptions, SnapshotOptions } from './client.js'
 import { type Commands, type Shell, createCommands, createShell } from './commands.js'
 import type { ResolveContext } from './environment.js'
+import { SandboxError, errorFromResponse } from './error.js'
 import { createFiles, type Files } from './files.js'
 import type { Port } from './port.js'
-import { type RequestOptions, type SandboxRequest, send, sendJSON } from './request.js'
+import {
+  type RawRequestOptions,
+  type RequestOptions,
+  type SandboxRequest,
+  jsonRequest,
+  readJSON,
+  send,
+  sendOnce,
+  waitToRetry,
+} from './request.js'
+import { sleep } from './sleep.js'
 import type { Snapshot } from './snapshot.js'
 import type { ControlTokenPayload, SandboxPayload } from './types.js'
 import { waitForPort, type WaitForPortOptions } from './wait_for_port.js'
 
 // The namespace for the Sandbox control plane.
 const SANDBOX_API = '/.netlify/sandbox'
+
+// The sandbox only runs a request with this header if it's in the state we
+// put in the header.
+const REQUIRE_STATE_HEADER = 'x-netlify-sandbox-require-state'
+
+// The sandbox's states. For us, a prepared sandbox is one where `onStart` has
+// run since it started. The client that moves the state from booted to
+// preparing runs the hook, then moves it to prepared.
+const BOOTED = 'booted'
+const PREPARING = 'preparing'
+const PREPARED = 'prepared'
+
+// How long we wait before we try again while another client runs its hook.
+const PREPARING_RETRY_MS = 1_000
+
+const HTTP_PRECONDITION_FAILED = 412
+
+export interface StartContext {
+  /**
+   * `true` when the `getSandbox()` call that returned this sandbox created it,
+   * and this is the first time the hook runs. Use it for setup that only needs
+   * to happen once, like installing dependencies.
+   */
+  created: boolean
+}
+
+/**
+ * Runs every time the sandbox starts, before any other request reaches it.
+ * Send the hook's requests through the sandbox the hook receives. The one that
+ * `getSandbox()` returned waits for the hook to finish, so a request through it
+ * would get stuck waiting for itself.
+ */
+export type OnStart = (sandbox: Sandbox, context: StartContext) => Promise<void> | void
 
 // We ask for a new control token when the one we hold has less than this left.
 const CONTROL_TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000
@@ -68,9 +112,23 @@ export class Sandbox {
 
   readonly #client: Client
   readonly #context: ResolveContext
+  readonly #fetch: typeof globalThis.fetch
+  readonly #payload: SandboxPayload
+  readonly #onStart: OnStart | undefined
   readonly #request: SandboxRequest
   #controlToken: ControlTokenPayload | undefined
   #refreshingControlToken: Promise<ControlTokenPayload> | undefined
+
+  // Whether the next run of `onStart` gets `created` set to `true`.
+  #startsCreated: boolean
+
+  // The state we require on every request. We only set it on the sandbox we
+  // give to `onStart`.
+  #requiredState: string | undefined
+
+  // Whether one of our requests found the sandbox in another state than the
+  // one we required.
+  #stateChanged = false
 
   constructor(
     payload: SandboxPayload,
@@ -78,6 +136,7 @@ export class Sandbox {
     fetch: typeof globalThis.fetch,
     context: ResolveContext,
     client: Client,
+    onStart?: OnStart,
   ) {
     this.name = payload.name
     this.siteID = payload.site_id
@@ -90,19 +149,176 @@ export class Sandbox {
 
     this.#client = client
     this.#context = context
+    this.#fetch = fetch
+    this.#payload = payload
+    this.#onStart = onStart
     this.#controlToken = payload.control_token
+    this.#startsCreated = created
 
-    const url = (path: string) => `https://${this.hostname}${SANDBOX_API}${path}`
-
-    this.#request = async <T>(path: string, options?: RequestOptions) => {
-      const { body } = await sendJSON<T>(fetch, url(path), await this.#token(), options)
-
-      return body
-    }
+    this.#request = async <T>(path: string, options?: RequestOptions) =>
+      readJSON<T>(await this.#send(path, jsonRequest(options)))
 
     this.commands = createCommands(this.#request)
-    this.files = createFiles(async (path, options) => send(fetch, url(path), await this.#token(), options))
+    this.files = createFiles((path, options) => this.#send(path, options))
     this.$ = createShell(this.commands)
+  }
+
+  // #send sends a request to the control plane. When the caller passed
+  // `onStart` and nobody has prepared the sandbox since it started, we run the
+  // hook first and then send the request again.
+  async #send(path: string, options: RawRequestOptions = {}): Promise<Response> {
+    const url = this.#url(path)
+    const onStart = this.#onStart
+
+    // We can't send a stream twice, so a stream upload doesn't wait for the hook.
+    if (onStart === undefined || options.body instanceof ReadableStream) {
+      const required = this.#requiredState
+
+      if (required === undefined) {
+        return await send(this.#fetch, url, await this.#token(), options)
+      }
+
+      try {
+        return await send(
+          this.#fetch,
+          url,
+          await this.#token(),
+          withHeaders(options, { [REQUIRE_STATE_HEADER]: required }),
+        )
+      } catch (error) {
+        if (error instanceof SandboxError && error.status === HTTP_PRECONDITION_FAILED) {
+          this.#stateChanged = true
+        }
+
+        throw error
+      }
+    }
+
+    const required = withHeaders(options, { [REQUIRE_STATE_HEADER]: PREPARED })
+    let response = await sendOnce(this.#fetch, url, await this.#token(), required)
+    let retries = 0
+
+    while (await this.#waitToSendAgain(response, onStart, retries, options.signal)) {
+      if (response.status !== HTTP_PRECONDITION_FAILED) {
+        retries++
+      }
+
+      response = await sendOnce(this.#fetch, url, await this.#token(), required)
+    }
+
+    if (!response.ok) {
+      throw await errorFromResponse(options.method ?? 'GET', url, response)
+    }
+
+    return response
+  }
+
+  // We call #waitToSendAgain with each response to a request that requires a
+  // prepared sandbox. If the sandbox isn't ready for the request, we wait or
+  // run the hook, then resolve with `true` so we send it again. Otherwise we
+  // resolve with `false`. `retries` is how many times the sandbox has already
+  // asked us to retry this request.
+  async #waitToSendAgain(
+    response: Response,
+    onStart: OnStart,
+    retries: number,
+    signal?: AbortSignal,
+  ): Promise<boolean> {
+    if (response.status !== HTTP_PRECONDITION_FAILED) {
+      return await waitToRetry(response, retries, signal)
+    }
+
+    const state = await stateFrom(response)
+
+    if (state !== BOOTED && state !== PREPARING) {
+      return false
+    }
+
+    await cancelBody(response)
+
+    if (state === PREPARING) {
+      await sleep(PREPARING_RETRY_MS, signal)
+
+      return true
+    }
+
+    // A caller that has given up doesn't start the hook. Once we've claimed
+    // the sandbox, we run the hook to the end, because other clients wait on it.
+    signal?.throwIfAborted()
+
+    // The client that moves the state to preparing runs the hook.
+    if (await this.#setState(PREPARING, BOOTED)) {
+      await this.#runOnStart(onStart)
+    }
+
+    return true
+  }
+
+  async #runOnStart(onStart: OnStart): Promise<void> {
+    const created = this.#startsCreated
+
+    // The hook gets a sandbox without `onStart`, whose requests only run while
+    // the sandbox is preparing.
+    const sandbox = new Sandbox(
+      { ...this.#payload, control_token: this.#controlToken },
+      this.created,
+      this.#fetch,
+      this.#context,
+      this.#client,
+    )
+
+    sandbox.#requiredState = PREPARING
+
+    let failed = false
+    let hookError: unknown
+
+    try {
+      await onStart(sandbox, { created })
+    } catch (error) {
+      failed = true
+      hookError = error
+    }
+
+    // If one of the hook's requests found the sandbox in another state, the
+    // sandbox restarted or the lock expired. We leave the state alone and send
+    // the original request again, which runs the hook again if it needs to.
+    if (sandbox.#stateChanged) {
+      return
+    }
+
+    if (failed) {
+      // We set the sandbox back to booted, so the next request runs the
+      // hook again.
+      await this.#setState(BOOTED, PREPARING).catch(() => {})
+
+      throw hookError
+    }
+
+    await this.#setState(PREPARED, PREPARING)
+
+    // We only clear `created` once a run finishes, so a run that doesn't
+    // finish passes it on to the next one.
+    this.#startsCreated = false
+  }
+
+  // #setState sets the sandbox's state if it's still in the required state,
+  // and returns whether it did.
+  async #setState(state: string, required: string): Promise<boolean> {
+    const url = this.#url('/state')
+    const options = withHeaders(jsonRequest({ method: 'PUT', body: { state } }), { [REQUIRE_STATE_HEADER]: required })
+    const response = await sendOnce(this.#fetch, url, await this.#token(), options)
+
+    if (!response.ok && response.status !== HTTP_PRECONDITION_FAILED) {
+      throw await errorFromResponse('PUT', url, response)
+    }
+
+    await cancelBody(response)
+
+    return response.ok
+  }
+
+  #url(path: string): string {
+    return `https://${this.hostname}${SANDBOX_API}${path}`
   }
 
   // #token returns the token for the control plane. That's the sandbox's control
@@ -147,6 +363,14 @@ export class Sandbox {
       })
 
     return this.#refreshingControlToken
+  }
+
+  /**
+   * Starts the sandbox if it isn't running. When `getSandbox()` got `onStart`,
+   * this resolves once the hook has run.
+   */
+  async start(options: { signal?: AbortSignal } = {}): Promise<void> {
+    await this.commands.list(options)
   }
 
   async delete(options: { signal?: AbortSignal } = {}): Promise<void> {
@@ -198,4 +422,28 @@ export class Sandbox {
   async [Symbol.asyncDispose](): Promise<void> {
     await this.delete()
   }
+}
+
+const withHeaders = (options: RawRequestOptions, headers: Record<string, string>): RawRequestOptions => ({
+  ...options,
+  headers: { ...options.headers, ...headers },
+})
+
+// stateFrom reads the sandbox's state from the body of a 412. It returns
+// `undefined` when the body doesn't have one. It reads a copy, so the body is
+// still there for the error message.
+const stateFrom = async (response: Response): Promise<string | undefined> => {
+  try {
+    const { state } = (await response.clone().json()) as { state?: unknown }
+
+    return typeof state === 'string' ? state : undefined
+  } catch {
+    return undefined
+  }
+}
+
+// cancelBody discards a response's body. If the body has already failed, we
+// still go on with whatever we were doing.
+const cancelBody = async (response: Response): Promise<void> => {
+  await response.body?.cancel().catch(() => {})
 }
