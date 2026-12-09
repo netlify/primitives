@@ -150,6 +150,14 @@ export class Sandbox {
   }
 
   /**
+   * Stops the sandbox and saves its disk. The sandbox starts again on its next
+   * request. Stopping a sandbox that isn't running does nothing.
+   */
+  async stop(options: { signal?: AbortSignal } = {}): Promise<void> {
+    await this.#client.stop(this.name, options)
+  }
+
+  /**
    * Takes a snapshot of the sandbox's disk. A running sandbox is stopped
    * first, and it starts again on its next request.
    */
