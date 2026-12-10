@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.12](https://github.com/netlify/primitives/compare/edge-functions-dev-v2.0.11...edge-functions-dev-v2.0.12) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/dev-utils bumped from 6.1.1 to 6.1.2
+    * @netlify/edge-functions bumped from 4.0.4 to 5.0.0
+
 ## [2.0.11](https://github.com/netlify/primitives/compare/edge-functions-dev-v2.0.10...edge-functions-dev-v2.0.11) (2026-11-23)
 
 
