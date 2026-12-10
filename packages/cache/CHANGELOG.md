@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.2.3](https://github.com/netlify/primitives/compare/cache-v4.2.2...cache-v4.2.3) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @netlify/types bumped from 3.3.1 to 4.0.0
+
 ## [4.2.2](https://github.com/netlify/primitives/compare/cache-v4.2.1...cache-v4.2.2) (2026-11-23)
 
 
