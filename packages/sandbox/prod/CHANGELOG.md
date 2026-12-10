@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.1](https://github.com/netlify/primitives/compare/sandbox-v0.2.0...sandbox-v0.2.1) (2026-12-09)
+
+
+### Features
+
+* **sandbox:** add `onStart` hook and `start` method ([#909](https://github.com/netlify/primitives/issues/909)) ([61b9e61](https://github.com/netlify/primitives/commit/61b9e61e4f09c0b6cb482cef0538aad6f5f4c8e6))
+* **sandbox:** add `sandbox.stop()` ([#907](https://github.com/netlify/primitives/issues/907)) ([0ed5242](https://github.com/netlify/primitives/commit/0ed5242837feb984494287c4caf6924c14f1e04f))
+* **sandbox:** add `waitForPort()` ([#906](https://github.com/netlify/primitives/issues/906)) ([09daf5e](https://github.com/netlify/primitives/commit/09daf5e265bf6ff947723aa69051191a47a324ba))
+* **sandbox:** add preparation ID ([#910](https://github.com/netlify/primitives/issues/910)) ([a8d17b6](https://github.com/netlify/primitives/commit/a8d17b6a9a148e279fd1b3c9ece41a0a6b4ebf71))
+* **sandbox:** retry requests ([#908](https://github.com/netlify/primitives/issues/908)) ([69b9ee5](https://github.com/netlify/primitives/commit/69b9ee5db06df31b3e89327680aff24f9a2bbf53))
+* **sandbox:** use long polling for process output ([#902](https://github.com/netlify/primitives/issues/902)) ([193a268](https://github.com/netlify/primitives/commit/193a268d2591c0b998c7e1747d98613208517609))
+
 ## [0.2.0](https://github.com/netlify/primitives/compare/sandbox-v0.1.7...sandbox-v0.2.0) (2026-12-07)
 
 

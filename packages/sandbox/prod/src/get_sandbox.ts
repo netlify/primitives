@@ -1,12 +1,37 @@
 import { type ClientOptions, type CreateSandboxOptions, Client } from './client.js'
 import { SandboxError } from './error.js'
-import type { Sandbox } from './sandbox.js'
+import type { OnStart, Sandbox } from './sandbox.js'
 
-export interface SandboxOptions extends ClientOptions, CreateSandboxOptions {}
+export interface SandboxOptions extends ClientOptions, CreateSandboxOptions {
+  /**
+   * An optional hook with logic to run every time the sandbox starts. That's
+   * the first time, when this `getSandbox()` call creates the sandbox, and
+   * every time the sandbox resumes after being idle.
+   *
+   * The first time, the hook gets `created` set to `true`. Use it for setup
+   * that only needs to happen once, like installing dependencies.
+   *
+   * The hook runs before the first request the sandbox gets after it starts,
+   * such as running a command or reading a file. To run it straight away, call
+   * `sandbox.start()`.
+   *
+   *     const sandbox = await getSandbox('preview', {
+   *       onStart: async (sandbox, { created }) => {
+   *         if (created) {
+   *           await sandbox.commands.run(['npm', 'install'])
+   *         }
+   *
+   *         await sandbox.commands.start(['npm', 'run', 'dev'])
+   *       },
+   *     })
+   */
+  onStart?: OnStart
+}
 
-const split = ({ apiURL, fetch, siteID, token, ...create }: SandboxOptions) => ({
+const split = ({ apiURL, fetch, siteID, token, onStart, ...create }: SandboxOptions) => ({
   client: new Client({ apiURL, fetch, siteID, token }),
   create,
+  onStart,
 })
 
 /**
@@ -25,9 +50,9 @@ export async function getSandbox(
   options: SandboxOptions = {},
 ): Promise<Sandbox> {
   if (typeof nameOrOptions !== 'string') {
-    const { client, create } = split(nameOrOptions ?? {})
+    const { client, create, onStart } = split(nameOrOptions ?? {})
 
-    return await client.create(create)
+    return await client.create(create, onStart)
   }
 
   if (!nameOrOptions) {
@@ -37,9 +62,9 @@ export async function getSandbox(
     )
   }
 
-  const { client, create } = split(options)
+  const { client, create, onStart } = split(options)
 
-  return await client.resolve(nameOrOptions, create)
+  return await client.resolve(nameOrOptions, create, onStart)
 }
 
 /**
