@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from 'vitest'
 
-import { onHealthCheck, type Config, type HealthCheckHook } from './main.js'
+import { getContext, onHealthCheck, type Config, type Context, type HealthCheckHook } from './main.js'
 
 test('Config takes one path or several, each starting with a slash', () => {
   expectTypeOf({ path: '/api/*' as const }).toExtend<Config>()
@@ -51,4 +51,12 @@ test('Health check hooks return a report, or nothing, synchronously or not', () 
   expectTypeOf(onHealthCheck).toBeCallableWith(async () => {
     await Promise.resolve()
   })
+})
+
+test('Context has the members servers provide at runtime', () => {
+  expectTypeOf<Context>().not.toHaveProperty('next')
+  expectTypeOf<Context>().toHaveProperty('params')
+  expectTypeOf<Context>().toHaveProperty('rewrite')
+  expectTypeOf<Context>().toHaveProperty('geo')
+  expectTypeOf(getContext).returns.toEqualTypeOf<Context>()
 })

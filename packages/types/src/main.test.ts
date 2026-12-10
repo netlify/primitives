@@ -4,12 +4,42 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, expectTypeOf, test } from 'vitest'
 
-import type { Context, NetlifyGlobal, ServerRegion, ServerSize } from './main.js'
+import type {
+  Context,
+  EdgeFunctionContext,
+  FunctionContext,
+  NetlifyGlobal,
+  ServerContext,
+  ServerRegion,
+  ServerSize,
+} from './main.js'
 import * as main from './main.js'
 
 test('Exports types', () => {
   expectTypeOf<Context>().toExtend<object>()
   expectTypeOf<NetlifyGlobal>().toExtend<object>()
+})
+
+test('Each kind of compute has the context members it gets at runtime', () => {
+  expectTypeOf<FunctionContext>().toHaveProperty('params')
+  expectTypeOf<FunctionContext>().not.toHaveProperty('next')
+  expectTypeOf<FunctionContext['deploy']>().toHaveProperty('branch')
+
+  expectTypeOf<EdgeFunctionContext>().toHaveProperty('next')
+  expectTypeOf<EdgeFunctionContext>().toHaveProperty('params')
+
+  expectTypeOf<ServerContext>().toEqualTypeOf<FunctionContext>()
+})
+
+test('Context has the members of every kind of compute', () => {
+  expectTypeOf<Context>().toExtend<FunctionContext>()
+  expectTypeOf<Context>().toExtend<EdgeFunctionContext>()
+  expectTypeOf<Context>().toExtend<ServerContext>()
+})
+
+test('The global context keeps the members of every kind of compute', () => {
+  expectTypeOf<NetlifyGlobal['context']>().toEqualTypeOf<Context | null>()
+  expectTypeOf<NonNullable<NetlifyGlobal['context']>>().toHaveProperty('next')
 })
 
 test('Server regions and sizes are the ones servers run on', () => {

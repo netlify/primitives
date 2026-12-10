@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 
-import type { Context } from '@netlify/types'
+import type { FunctionContext } from '@netlify/types'
 
 export interface ContextStoreContent {
-  context: Context
+  context: FunctionContext
 }
 
 // Registered via the global symbol registry so that other packages running in

@@ -1,5 +1,5 @@
 import type { RequestContextFactory } from '@netlify/cache/bootstrap'
-import type { Context, NetlifyGlobal } from '@netlify/types'
+import type { NetlifyGlobal } from '@netlify/types'
 
 import { type BlobsOptions, setupBlobsEnvironment } from './lib/environment/blobs.js'
 import { setupBranchEnvironment } from './lib/environment/branch.js'
@@ -16,7 +16,7 @@ interface StartRuntimeOptions {
   }
   deployID: string
   env: NetlifyGlobal['env']
-  getRequestContext: () => Context | null
+  getRequestContext: () => NetlifyGlobal['context']
   globalScope?: GlobalScope
   preferGlobal?: boolean
   siteID: string
