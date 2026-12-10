@@ -84,6 +84,9 @@ export class Sandbox {
   /** The size of the sandbox's disk, in megabytes. */
   readonly diskSize: number
 
+  /** The longest the sandbox runs each time it starts, in milliseconds. */
+  readonly timeout: number
+
   /** When the sandbox was created. */
   readonly createdAt: Date
 
@@ -143,6 +146,7 @@ export class Sandbox {
     this.memory = payload.memory_mb
     this.vcpus = payload.vcpus
     this.diskSize = payload.disk_size_mb
+    this.timeout = payload.timeout_s * 1000
     this.createdAt = new Date(payload.created_at)
     this.created = created
 

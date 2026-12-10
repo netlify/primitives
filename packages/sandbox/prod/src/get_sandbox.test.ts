@@ -39,7 +39,7 @@ describe('getSandbox', () => {
   })
 
   test('sends the resources it was given', async () => {
-    const fetch = mockFetch(json({ ...payload, memory_mb: 4096, disk_size_mb: 8192 }))
+    const fetch = mockFetch(json({ ...payload, memory_mb: 4096, disk_size_mb: 8192, timeout_s: 600 }))
 
     await getSandbox('build', {
       fetch,
@@ -47,6 +47,7 @@ describe('getSandbox', () => {
       token: 'token',
       memory: 4096,
       diskSize: 8192,
+      timeout: 600_000,
       network: { egress: 'deny_all' },
     })
 
@@ -54,6 +55,7 @@ describe('getSandbox', () => {
       name: 'build',
       memory_mb: 4096,
       disk_size_mb: 8192,
+      timeout_s: 600,
       network: { egress: 'deny_all' },
     })
   })
@@ -132,6 +134,41 @@ describe('getSandbox', () => {
     await expect(call).rejects.toThrow(/delete this one/)
   })
 
+  test('rounds the timeout up to whole seconds', async () => {
+    const fetch = mockFetch(json({ ...payload, timeout_s: 2 }, 201))
+
+    await getSandbox('build', { fetch, siteID: payload.site_id, token: 'token', timeout: 1500 })
+
+    expect(callOf(fetch, 0).body).toStrictEqual({ name: 'build', timeout_s: 2 })
+  })
+
+  test('refuses a timeout that is not a positive number', async () => {
+    const fetch = mockFetch()
+
+    for (const timeout of [0, -1, Number.NaN, '0s', 'soon']) {
+      await expect(
+        getSandbox('build', { fetch, siteID: payload.site_id, token: 'token', timeout }),
+      ).rejects.toMatchObject({ code: 'invalid_request' })
+    }
+
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  test('sends a timeout given as a string in seconds', async () => {
+    const fetch = mockFetch(json({ ...payload, timeout_s: 600 }, 201))
+
+    await getSandbox('build', { fetch, siteID: payload.site_id, token: 'token', timeout: '10m' })
+
+    expect(callOf(fetch, 0).body).toStrictEqual({ name: 'build', timeout_s: 600 })
+  })
+
+  test('refuses a sandbox it found with another timeout', async () => {
+    const fetch = mockFetch(json(payload))
+    const call = getSandbox('build', { fetch, siteID: payload.site_id, token: 'token', timeout: 600_000 })
+
+    await expect(call).rejects.toThrow(/timeout is 28800000, not the 600000 asked for/)
+  })
+
   test('accepts resources that match the sandbox it found', async () => {
     const fetch = mockFetch(json(payload))
     const sandbox = await getSandbox('build', {
@@ -140,8 +177,10 @@ describe('getSandbox', () => {
       token: 'token',
       memory: payload.memory_mb,
       vcpus: payload.vcpus,
+      timeout: 28_800_000,
     })
 
     expect(sandbox.memory).toBe(payload.memory_mb)
+    expect(sandbox.timeout).toBe(28_800_000)
   })
 })

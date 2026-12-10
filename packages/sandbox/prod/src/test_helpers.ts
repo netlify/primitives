@@ -10,6 +10,7 @@ export const payload = {
   memory_mb: 2048,
   vcpus: 2,
   disk_size_mb: 2048,
+  timeout_s: 28_800,
   created_at: '2026-09-08T12:00:00Z',
 }
 

@@ -1,4 +1,5 @@
 import { getEnvironmentContext, type ResolveContext } from './environment.js'
+import { durationInSeconds, secondsInMs, type Duration } from './duration.js'
 import { MissingSandboxEnvironmentError, SandboxConfigMismatchError, SandboxError } from './error.js'
 import { type RequestOptions, HTTP_CREATED, sendJSON } from './request.js'
 import { Port } from './port.js'
@@ -45,6 +46,13 @@ export interface CreateSandboxOptions {
    * a unit, such as `"8gb"`.
    */
   diskSize?: Size
+
+  /**
+   * The longest the sandbox runs each time it starts, up to 8 hours, as a
+   * number of milliseconds or a string such as `"30m"`. When it runs out, we
+   * stop the sandbox and its processes. Defaults to 8 hours.
+   */
+  timeout?: Duration
 
   /** What the sandbox can reach on the network, and the secrets it can use there. */
   network?: NetworkPolicy
@@ -216,6 +224,7 @@ function createBody(options: CreateSandboxOptions): Record<string, unknown> {
     memory_mb: sizeInMB('memory', options.memory),
     vcpus: options.vcpus,
     disk_size_mb: sizeInMB('diskSize', options.diskSize),
+    timeout_s: durationInSeconds('timeout', options.timeout),
     network: options.network,
     ai_gateway: options.aiGateway,
     env: options.env,
@@ -229,6 +238,7 @@ function assertResourcesMatch(name: string, options: CreateSandboxOptions, paylo
       ['memory', sizeInMB('memory', options.memory), payload.memory_mb],
       ['vcpus', options.vcpus, payload.vcpus],
       ['diskSize', sizeInMB('diskSize', options.diskSize), payload.disk_size_mb],
+      ['timeout', secondsInMs(durationInSeconds('timeout', options.timeout)), secondsInMs(payload.timeout_s)],
     ] as const
   )
     .filter(([, asked, actual]) => asked !== undefined && asked !== actual)

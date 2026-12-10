@@ -1,12 +1,8 @@
-import { parseSizeMB } from '@netlify/runtime-utils'
+import { parseSizeMB, type Size } from '@netlify/runtime-utils'
 
 import { SandboxError } from './error.js'
 
-/**
- * An amount of memory or disk. A number is a count of megabytes, and a string
- * is a number followed by `mb` or `gb`, such as `"512mb"` or `"4gb"`.
- */
-export type Size = number | string
+export type { Size }
 
 /**
  * Returns the size given for an option as a whole number of megabytes, or

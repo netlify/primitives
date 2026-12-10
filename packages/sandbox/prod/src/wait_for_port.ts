@@ -1,3 +1,4 @@
+import { durationInMs, type Duration } from './duration.js'
 import { SandboxError } from './error.js'
 import type { SandboxRequest } from './request.js'
 
@@ -14,10 +15,11 @@ const MAX_TIMER_MS = 2 ** 31 - 1
 
 export interface WaitForPortOptions {
   /**
-   * How long to wait for the port, in milliseconds. Defaults to a minute. Pass
-   * `Infinity` to wait until the signal aborts.
+   * How long to wait for the port, as a number of milliseconds or a string
+   * such as `"30s"`. Defaults to a minute. Pass `Infinity` to wait until the
+   * signal aborts.
    */
-  timeout?: number
+  timeout?: Duration
 
   /** Stops waiting. */
   signal?: AbortSignal
@@ -34,8 +36,11 @@ interface PortReadyPayload {
 export const waitForPort = async (
   request: SandboxRequest,
   port: number,
-  { timeout = DEFAULT_PORT_TIMEOUT_MS, signal }: WaitForPortOptions = {},
+  options: WaitForPortOptions = {},
 ): Promise<void> => {
+  const { signal } = options
+  const timeout = durationInMs('timeout', options.timeout) ?? DEFAULT_PORT_TIMEOUT_MS
+
   if (!Number.isInteger(port) || port < 1 || port > MAX_PORT) {
     throw new SandboxError(
       'invalid_request',

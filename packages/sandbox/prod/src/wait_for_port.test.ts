@@ -49,6 +49,17 @@ test('checks again until the port is ready', async () => {
   expect(fetch).toHaveBeenCalledTimes(4)
 })
 
+test('takes a timeout given as a string', async () => {
+  vi.useFakeTimers()
+
+  const fetch = mockFetch(json(payload, 201), json({ ready: true }))
+  const sandbox = await getSandbox('build', { ...options, fetch })
+
+  await sandbox.waitForPort(8080, { timeout: '5s' })
+
+  expect(callOf(fetch, 1).url).toContain('/ports/8080/ready?wait_ms=5000')
+})
+
 test('asks the sandbox to wait no longer than the time left', async () => {
   vi.useFakeTimers()
 
