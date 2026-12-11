@@ -10,6 +10,8 @@ export type SandboxErrorCode =
   | 'command_failed'
   | 'output_truncated'
   | 'file_error'
+  | 'range_not_satisfiable'
+  | 'timeout'
   | 'config_mismatch'
   | 'missing_environment'
   | 'unknown'
@@ -93,6 +95,7 @@ const codeForStatus = (status: number): SandboxErrorCode => {
   if (status === 404) return 'not_found'
   if (status === 409) return 'conflict'
   if (status === 410) return 'gone'
+  if (status === 416) return 'range_not_satisfiable'
   if (status === 429) return 'rate_limited'
   if (status >= 500) return 'unavailable'
 

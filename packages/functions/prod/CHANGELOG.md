@@ -1,5 +1,31 @@
 # Changelog
 
+## [7.0.0](https://github.com/netlify/primitives/compare/functions-v6.2.0...functions-v7.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* give functions, edge functions and servers their own context type ([#888](https://github.com/netlify/primitives/issues/888))
+
+### Features
+
+* give functions, edge functions and servers their own context type ([#888](https://github.com/netlify/primitives/issues/888)) ([5f848d2](https://github.com/netlify/primitives/commit/5f848d268647c922ee3aba076b7e67dfb5de4017))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/cache bumped from 4.2.2 to 4.2.3
+    * @netlify/types bumped from 3.3.1 to 4.0.0
+
+## [6.2.0](https://github.com/netlify/primitives/compare/functions-v6.1.2...functions-v6.2.0) (2026-12-07)
+
+
+### Features
+
+* **functions:** add `includedFiles` to function config type ([#903](https://github.com/netlify/primitives/issues/903)) ([d9fb676](https://github.com/netlify/primitives/commit/d9fb676bd9b5f418127121a2e7cbc83a40331b08))
+
 ## [6.1.2](https://github.com/netlify/primitives/compare/functions-v6.1.1...functions-v6.1.2) (2026-11-23)
 
 

@@ -13,7 +13,7 @@ import { ServerProcess } from './server_process.js'
 
 const SERVER_DIRECTORY = path.join('netlify', 'server')
 
-const FRAMEWORKS_API_SERVER_DIRECTORY = path.join('.netlify', 'v1', 'server')
+const FRAMEWORKS_API_SERVER_DIRECTORY = path.join('.netlify', 'v2', 'server')
 
 const ENTRY_BASENAMES = new Set(['index.js', 'index.mjs', 'index.ts', 'index.mts'])
 

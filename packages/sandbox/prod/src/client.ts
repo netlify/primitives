@@ -1,11 +1,11 @@
 import { getEnvironmentContext, type ResolveContext } from './environment.js'
-import { MissingSandboxEnvironmentError, SandboxConfigMismatchError } from './error.js'
+import { MissingSandboxEnvironmentError, SandboxConfigMismatchError, SandboxError } from './error.js'
 import { type RequestOptions, HTTP_CREATED, sendJSON } from './request.js'
 import { Port } from './port.js'
-import { Sandbox } from './sandbox.js'
+import { type OnStart, Sandbox } from './sandbox.js'
 import { sizeInMB, type Size } from './size.js'
 import { Snapshot } from './snapshot.js'
-import type { NetworkPolicy, PortPayload, SandboxPayload, SnapshotPayload } from './types.js'
+import type { ControlTokenPayload, NetworkPolicy, PortPayload, SandboxPayload, SnapshotPayload } from './types.js'
 
 const DEFAULT_API_URL = 'https://api.netlify.com'
 
@@ -119,31 +119,35 @@ export class Client {
     return { apiURL: apiURL.replace(/\/$/, ''), siteID, token }
   }
 
-  /** Creates a sandbox with a generated ID. */
-  async create(options: CreateSandboxOptions = {}): Promise<Sandbox> {
+  /** Creates a sandbox with a generated name. */
+  async create(options: CreateSandboxOptions = {}, onStart?: OnStart): Promise<Sandbox> {
     const { body } = await this.#requestSandbox(createBody(options), options.signal)
 
-    return new Sandbox(body, true, this.#fetch, this.#context, this)
+    return new Sandbox(body, true, this.#fetch, this.#context, this, onStart)
   }
 
   /**
    * Resolves the sandbox with this name, creating one if it doesn't already
    * exist.
    */
-  async resolve(name: string, options: CreateSandboxOptions = {}): Promise<Sandbox> {
+  async resolve(name: string, options: CreateSandboxOptions = {}, onStart?: OnStart): Promise<Sandbox> {
     const { body, status } = await this.#requestSandbox({ name, ...createBody(options) }, options.signal)
 
     assertResourcesMatch(name, options, body)
 
-    return new Sandbox(body, status === HTTP_CREATED, this.#fetch, this.#context, this)
+    return new Sandbox(body, status === HTTP_CREATED, this.#fetch, this.#context, this, onStart)
   }
 
-  async delete(id: string, options: { signal?: AbortSignal } = {}): Promise<void> {
-    await this.#request(`/sandbox/${encodeURIComponent(id)}`, { method: 'DELETE', signal: options.signal })
+  async delete(name: string, options: { signal?: AbortSignal } = {}): Promise<void> {
+    await this.#request(`/sandbox/${pathSegment(name)}`, { method: 'DELETE', signal: options.signal })
   }
 
-  async snapshot(id: string, options: SnapshotOptions = {}): Promise<Snapshot> {
-    const payload = await this.#request<SnapshotPayload>(`/sandbox/${encodeURIComponent(id)}/snapshots`, {
+  async stop(name: string, options: { signal?: AbortSignal } = {}): Promise<void> {
+    await this.#request(`/sandbox/${pathSegment(name)}/stop`, { signal: options.signal })
+  }
+
+  async snapshot(name: string, options: SnapshotOptions = {}): Promise<Snapshot> {
+    const payload = await this.#request<SnapshotPayload>(`/sandbox/${pathSegment(name)}/snapshots`, {
       body: { expires_after_seconds: options.expiresAfterSeconds },
       signal: options.signal,
     })
@@ -151,13 +155,19 @@ export class Client {
     return new Snapshot(payload, this)
   }
 
-  async exposePort(id: string, port: number, options: ExposePortOptions = {}): Promise<Port> {
-    const payload = await this.#request<PortPayload>(`/sandbox/${encodeURIComponent(id)}/ports`, {
+  async exposePort(name: string, port: number, options: ExposePortOptions = {}): Promise<Port> {
+    const payload = await this.#request<PortPayload>(`/sandbox/${pathSegment(name)}/ports`, {
       body: { port, public: options.public ?? false },
       signal: options.signal,
     })
 
     return new Port(payload, this.#fetch)
+  }
+
+  async controlToken(name: string, options: { signal?: AbortSignal } = {}): Promise<ControlTokenPayload> {
+    return await this.#request<ControlTokenPayload>(`/sandbox/${pathSegment(name)}/token`, {
+      signal: options.signal,
+    })
   }
 
   async listSnapshots(options: { signal?: AbortSignal } = {}): Promise<Snapshot[]> {
@@ -170,7 +180,7 @@ export class Client {
   }
 
   async deleteSnapshot(id: string, options: { signal?: AbortSignal } = {}): Promise<void> {
-    await this.#request(`/sandbox/snapshots/${encodeURIComponent(id)}`, { method: 'DELETE', signal: options.signal })
+    await this.#request(`/sandbox/snapshots/${pathSegment(id)}`, { method: 'DELETE', signal: options.signal })
   }
 
   // The API answers 201 for a sandbox it created and 200 for one that existed.
@@ -189,6 +199,16 @@ export class Client {
 
     return body
   }
+}
+
+// pathSegment encodes a value for one segment of a URL path. URL parsing
+// resolves `.` and `..`, which would send the request to another resource.
+function pathSegment(value: string): string {
+  if (value === '.' || value === '..') {
+    throw new SandboxError('invalid_request', `"${value}" isn't a valid sandbox name or snapshot ID.`)
+  }
+
+  return encodeURIComponent(value)
 }
 
 function createBody(options: CreateSandboxOptions): Record<string, unknown> {

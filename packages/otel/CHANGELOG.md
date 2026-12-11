@@ -1,5 +1,14 @@
 # Changelog
 
+## [7.0.10](https://github.com/netlify/primitives/compare/otel-v7.0.9...otel-v7.0.10) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @netlify/dev-utils bumped from ^6.1.1 to ^6.1.2
+
 ## [7.0.9](https://github.com/netlify/primitives/compare/otel-v7.0.8...otel-v7.0.9) (2026-11-23)
 
 

@@ -1,6 +1,10 @@
 import type { CommandResult } from './commands.js'
 import { SandboxError } from './error.js'
 import type { SandboxRequest } from './request.js'
+import { sleep } from './sleep.js'
+
+/** How long we ask the sandbox to hold a read open when there is no new output. */
+const OUTPUT_WAIT_MS = 25_000
 
 export interface OutputChunk {
   /** What the process wrote to standard output since the last read. */
@@ -19,7 +23,10 @@ interface ProcessOptions {
 }
 
 export interface PollOptions extends ProcessOptions {
-  /** How long to wait between polls, in milliseconds. Defaults to a second. */
+  /**
+   * How long to wait between reads, in milliseconds. By default we read again
+   * at once, since each read waits in the sandbox for new output.
+   */
   interval?: number
 }
 
@@ -110,10 +117,23 @@ export class Process {
 
   /** Reads whatever has been written since the cursor, and advances it. */
   async read(options: ProcessOptions = {}): Promise<OutputChunk> {
-    const query = `stdout_since=${String(this.#stdoutOffset)}&stderr_since=${String(this.#stderrOffset)}`
+    return this.#read(0, options.signal)
+  }
+
+  /**
+   * Reads from the cursor, letting the sandbox hold the request for up to
+   * `waitMs` until there is new output.
+   */
+  async #read(waitMs: number, signal?: AbortSignal): Promise<OutputChunk> {
+    let query = `stdout_since=${String(this.#stdoutOffset)}&stderr_since=${String(this.#stderrOffset)}`
+
+    if (waitMs > 0) {
+      query += `&wait_ms=${String(waitMs)}`
+    }
+
     const payload = await this.#request<OutputPayload>(`/processes/${encodeURIComponent(this.id)}/output?${query}`, {
       method: 'GET',
-      signal: options.signal,
+      signal,
     })
 
     this.#stdoutOffset = payload.stdout_offset
@@ -130,22 +150,24 @@ export class Process {
    *     for await (const chunk of process.output()) console.log(chunk.stdout)
    */
   async *output(options: PollOptions = {}): AsyncGenerator<OutputChunk, void, undefined> {
-    const { interval = 1000, signal } = options
+    const { interval, signal } = options
 
-    // A read that starts after the process has exited has everything, so it is
-    // the last one.
     let isLastRead = false
 
     while (!isLastRead) {
-      isLastRead = this.exited
-
-      const chunk = await this.read({ signal })
+      const exitedBefore = this.exited
+      const cursorBefore = this.cursor
+      const chunk = await this.#read(OUTPUT_WAIT_MS, signal)
 
       if (chunk.stdout || chunk.stderr || chunk.truncated) {
         yield chunk
       }
 
-      if (!this.exited) {
+      // We get at most 1 MiB of each stream per read, so output can be left over
+      // after the exit. We stop once a read after the exit brings nothing new.
+      isLastRead = exitedBefore && this.cursor === cursorBefore
+
+      if (!this.exited && interval !== undefined) {
         await sleep(interval, signal)
       }
     }
@@ -198,26 +220,4 @@ export class Process {
 
     return this
   }
-}
-
-function sleep(ms: number, signal?: AbortSignal): Promise<void> {
-  return new Promise((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(signal.reason as Error)
-
-      return
-    }
-
-    const onAbort = () => {
-      clearTimeout(timer)
-      reject(signal?.reason as Error)
-    }
-
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort)
-      resolve()
-    }, ms)
-
-    signal?.addEventListener('abort', onAbort, { once: true })
-  })
 }

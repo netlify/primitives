@@ -1,4 +1,4 @@
-export type { Context } from '@netlify/types'
+export type { FunctionContext as Context } from '@netlify/types'
 
 import type { FunctionRegion } from '@netlify/types'
 
@@ -30,6 +30,17 @@ interface BaseConfig {
    * Should not be used for functions authored by users.
    */
   generator?: string
+
+  /**
+   * Glob patterns of files to ship alongside the function, relative to the
+   * file that declares this config. Useful for files the function reads at
+   * runtime. Prefix a pattern with `!` to exclude matching files. Overrides
+   * any `included_files` set for the function in `netlify.toml`.
+   *
+   * @example
+   * ['../../content/**', '!../../content/drafts/**']
+   */
+  includedFiles?: string[]
 
   /**
    * Limits the HTTP methods for which the function will run. If not set, the
