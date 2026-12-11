@@ -1,3 +1,4 @@
+import { durationInWholeMs, type Duration } from './duration.js'
 import { CommandError, SandboxError } from './error.js'
 import { Process, type ProcessPayload } from './process.js'
 import type { SandboxRequest } from './request.js'
@@ -10,10 +11,11 @@ export interface RunOptions {
   cwd?: string
 
   /**
-   * How long the command may run, in milliseconds. A command still running
-   * after that is killed, and its exit code is 124.
+   * How long the command may run, as a number of milliseconds or a string
+   * such as `"30s"`. A command still running after that is killed, and its
+   * exit code is 124.
    */
-  timeout?: number
+  timeout?: Duration
 
   /** Cancels the request. */
   signal?: AbortSignal
@@ -111,7 +113,7 @@ function commandBody(argv: string[] | string, options: RunOptions) {
     argv: Array.isArray(argv) ? argv : ['sh', '-c', argv],
     env: options.env,
     dir: options.cwd,
-    timeout_ms: options.timeout,
+    timeout_ms: durationInWholeMs('timeout', options.timeout),
   }
 }
 

@@ -1,4 +1,5 @@
 import type { CommandResult } from './commands.js'
+import { durationInMs, type Duration } from './duration.js'
 import { SandboxError } from './error.js'
 import type { SandboxRequest } from './request.js'
 import { sleep } from './sleep.js'
@@ -24,10 +25,11 @@ interface ProcessOptions {
 
 export interface PollOptions extends ProcessOptions {
   /**
-   * How long to wait between reads, in milliseconds. By default we read again
-   * at once, since each read waits in the sandbox for new output.
+   * How long to wait between reads, as a number of milliseconds or a string
+   * such as `"1s"`. By default we read again at once, since each read waits in
+   * the sandbox for new output.
    */
-  interval?: number
+  interval?: Duration
 }
 
 export interface ProcessPayload {
@@ -150,7 +152,8 @@ export class Process {
    *     for await (const chunk of process.output()) console.log(chunk.stdout)
    */
   async *output(options: PollOptions = {}): AsyncGenerator<OutputChunk, void, undefined> {
-    const { interval, signal } = options
+    const { signal } = options
+    const interval = durationInMs('interval', options.interval)
 
     let isLastRead = false
 
