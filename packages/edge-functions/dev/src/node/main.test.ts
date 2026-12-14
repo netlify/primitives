@@ -479,7 +479,7 @@ describe('`EdgeFunctionsHandler`', () => {
     const directory = await fixture.create()
     const logger = { error: vi.fn(), log: vi.fn(), warn: vi.fn() }
     const handler = new EdgeFunctionsHandler({
-      configDeclarations: [],
+      configDeclarations: [{ function: 'slow', path: '/declared-in-toml' }],
       directories: [path.resolve(directory, 'netlify/edge-functions')],
       env: {},
       geolocation,
@@ -509,6 +509,15 @@ describe('`EdgeFunctionsHandler`', () => {
       // The next request starts a new extraction.
       await handler.match(new Request('https://site.netlify/slow'))
       expect(configRequests() - requestsBefore).toBe(2)
+
+      // A request that `netlify.toml` routes to a function does not run
+      // without the in-source config. It shows the error of the extraction.
+      const declaredReq = new Request('https://site.netlify/declared-in-toml')
+      const declaredMatch = await handler.match(declaredReq)
+      expect(declaredMatch).toBeTruthy()
+      const declaredRes = await declaredMatch?.handle(declaredReq, serverAddress)
+      expect(declaredRes?.status).toBe(500)
+      expect(await declaredRes?.text()).toContain('Timed out after 300ms while reading the edge function configs')
     } finally {
       fetchSpy.mockRestore()
       await handler.stop()
