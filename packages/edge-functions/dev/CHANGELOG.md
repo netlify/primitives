@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.13](https://github.com/netlify/primitives/compare/edge-functions-dev-v2.0.12...edge-functions-dev-v2.0.13) (2026-12-14)
+
+
+### Bug Fixes
+
+* **edge-functions-dev:** cache edge function configs between requests ([#865](https://github.com/netlify/primitives/issues/865)) ([ce1a472](https://github.com/netlify/primitives/commit/ce1a472ad0f5e299c71cf6d6a9554652a7a9acf4))
+
 ## [2.0.12](https://github.com/netlify/primitives/compare/edge-functions-dev-v2.0.11...edge-functions-dev-v2.0.12) (2026-12-10)
 
 
