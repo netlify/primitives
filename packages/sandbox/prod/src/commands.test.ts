@@ -50,6 +50,15 @@ test('sends cwd and env with the command', async () => {
   expect(callOf(fetch, 1).body).toStrictEqual({ argv: ['sh', '-c', 'npm test'], dir: '/app', env: { CI: '1' } })
 })
 
+test('sends a timeout given as a string in milliseconds', async () => {
+  const fetch = mockFetch(json(payload, 201), json({ exit_code: 0, stdout: '' }))
+
+  const sandbox = await client(fetch).create()
+  await sandbox.commands.run(['sleep', '1'], { timeout: '30s' })
+
+  expect(callOf(fetch, 1).body).toStrictEqual({ argv: ['sleep', '1'], timeout_ms: 30_000 })
+})
+
 test('sends a timeout and reports a command that was killed at it', async () => {
   const fetch = mockFetch(json(payload, 201), json({ exit_code: 124, stdout: 'partial', timed_out: true }))
 
