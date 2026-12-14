@@ -1,5 +1,54 @@
 # Changelog
 
+## [2.0.23](https://github.com/netlify/primitives/compare/functions-dev-v2.0.22...functions-dev-v2.0.23) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from 11.1.12 to 11.1.13
+    * @netlify/dev-utils bumped from 6.1.1 to 6.1.2
+    * @netlify/functions bumped from 6.2.0 to 7.0.0
+
+## [2.0.22](https://github.com/netlify/primitives/compare/functions-dev-v2.0.21...functions-dev-v2.0.22) (2026-12-07)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/functions bumped from 6.1.2 to 6.2.0
+
+## [2.0.21](https://github.com/netlify/primitives/compare/functions-dev-v2.0.20...functions-dev-v2.0.21) (2026-11-26)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from 11.1.11 to 11.1.12
+
+## [2.0.20](https://github.com/netlify/primitives/compare/functions-dev-v2.0.19...functions-dev-v2.0.20) (2026-11-23)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from 11.1.10 to 11.1.11
+    * @netlify/functions bumped from 6.1.1 to 6.1.2
+
+## [2.0.19](https://github.com/netlify/primitives/compare/functions-dev-v2.0.18...functions-dev-v2.0.19) (2026-11-23)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from 11.1.9 to 11.1.10
+    * @netlify/dev-utils bumped from 6.1.0 to 6.1.1
+
 ## [2.0.18](https://github.com/netlify/primitives/compare/functions-dev-v2.0.17...functions-dev-v2.0.18) (2026-11-09)
 
 

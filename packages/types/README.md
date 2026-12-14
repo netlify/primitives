@@ -23,15 +23,26 @@ This package provides TypeScript type definitions for various Netlify platform p
 your TypeScript code:
 
 ```typescript
-import type { Context } from '@netlify/types'
+import type { FunctionContext } from '@netlify/types'
 import type { NetlifyGlobal } from '@netlify/types'
 ```
+
+If you're writing a function, an edge function or a server, you can also import its context as `Context` from
+`@netlify/functions`, `@netlify/edge-functions` or `@netlify/server`.
 
 ## Types
 
 The package includes TypeScript definitions for:
 
-- `Context`: Type definitions for Netlify's context object
+- `FunctionContext`: the context object of a request handled by a
+  [Netlify Function](https://docs.netlify.com/build/functions/api/#context-object)
+- `EdgeFunctionContext`: the context object of a request handled by a
+  [Netlify Edge Function](https://docs.netlify.com/build/edge-functions/api/#netlify-specific-context-object), which
+  adds `next()` to call the next item in the request chain
+- `ServerContext`: the context object of a request handled by a
+  [Netlify Server](https://docs.netlify.com/build/server/api/#context), currently the same as `FunctionContext`
+- `Context`: a context object with the members of all of the above, for code that runs on more than one kind of compute.
+  Prefer the type of the compute you're writing.
 - `NetlifyGlobal`: Type definitions for Netlify's global variables
 
 ## Contributing

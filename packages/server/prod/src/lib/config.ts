@@ -56,4 +56,10 @@ export interface Config {
     min?: number
     max?: number
   }
+
+  /**
+   * Whether we send a client's requests back to the instance that served them
+   * last, if it's available. Defaults to `false`.
+   */
+  stickySessions?: boolean
 }

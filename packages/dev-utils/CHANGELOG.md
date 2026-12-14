@@ -1,5 +1,21 @@
 # Changelog
 
+## [6.1.2](https://github.com/netlify/primitives/compare/dev-utils-v6.1.1...dev-utils-v6.1.2) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @netlify/types bumped from 3.3.1 to 4.0.0
+
+## [6.1.1](https://github.com/netlify/primitives/compare/dev-utils-v6.1.0...dev-utils-v6.1.1) (2026-11-23)
+
+
+### Bug Fixes
+
+* **dev-utils:** read NETLIFY_AUTH_TOKEN in getAPIToken ([#861](https://github.com/netlify/primitives/issues/861)) ([21905c8](https://github.com/netlify/primitives/commit/21905c85087f2255c5b6c8cc54a9a3b43812b769))
+
 ## [6.1.0](https://github.com/netlify/primitives/compare/dev-utils-v6.0.5...dev-utils-v6.1.0) (2026-11-09)
 
 

@@ -1,5 +1,23 @@
 # Changelog
 
+## [5.0.0](https://github.com/netlify/primitives/compare/edge-functions-v4.0.4...edge-functions-v5.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* give functions, edge functions and servers their own context type ([#888](https://github.com/netlify/primitives/issues/888))
+
+### Features
+
+* give functions, edge functions and servers their own context type ([#888](https://github.com/netlify/primitives/issues/888)) ([5f848d2](https://github.com/netlify/primitives/commit/5f848d268647c922ee3aba076b7e67dfb5de4017))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/types bumped from 3.3.1 to 4.0.0
+
 ## [4.0.4](https://github.com/netlify/primitives/compare/edge-functions-v4.0.3...edge-functions-v4.0.4) (2026-11-06)
 
 

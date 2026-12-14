@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.2.1](https://github.com/netlify/primitives/compare/server-v0.2.0...server-v0.2.1) (2026-12-11)
+
+
+### Features
+
+* **server:** add `stickySessions` config property ([#895](https://github.com/netlify/primitives/issues/895)) ([ad0fd1a](https://github.com/netlify/primitives/commit/ad0fd1aeef87d0fc1b04ba295e1be37a59d19d4f))
+
+## [0.2.0](https://github.com/netlify/primitives/compare/server-v0.1.6...server-v0.2.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* give functions, edge functions and servers their own context type ([#888](https://github.com/netlify/primitives/issues/888))
+
+### Features
+
+* give functions, edge functions and servers their own context type ([#888](https://github.com/netlify/primitives/issues/888)) ([5f848d2](https://github.com/netlify/primitives/commit/5f848d268647c922ee3aba076b7e67dfb5de4017))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/types bumped from 3.3.1 to 4.0.0
+
 ## [0.1.6](https://github.com/netlify/primitives/compare/server-v0.1.5...server-v0.1.6) (2026-11-06)
 
 

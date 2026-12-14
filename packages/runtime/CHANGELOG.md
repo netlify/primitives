@@ -1,5 +1,54 @@
 # Changelog
 
+## [6.0.0](https://github.com/netlify/primitives/compare/runtime-v5.0.17...runtime-v6.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* give functions, edge functions and servers their own context type ([#888](https://github.com/netlify/primitives/issues/888))
+
+### Features
+
+* give functions, edge functions and servers their own context type ([#888](https://github.com/netlify/primitives/issues/888)) ([5f848d2](https://github.com/netlify/primitives/commit/5f848d268647c922ee3aba076b7e67dfb5de4017))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from ^11.1.12 to ^11.1.13
+    * @netlify/cache bumped from 4.2.2 to 4.2.3
+    * @netlify/types bumped from 3.3.1 to 4.0.0
+
+## [5.0.17](https://github.com/netlify/primitives/compare/runtime-v5.0.16...runtime-v5.0.17) (2026-11-26)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from ^11.1.11 to ^11.1.12
+
+## [5.0.16](https://github.com/netlify/primitives/compare/runtime-v5.0.15...runtime-v5.0.16) (2026-11-23)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from ^11.1.10 to ^11.1.11
+    * @netlify/cache bumped from 4.2.1 to 4.2.2
+    * @netlify/runtime-utils bumped from 3.0.1 to 3.1.0
+
+## [5.0.15](https://github.com/netlify/primitives/compare/runtime-v5.0.14...runtime-v5.0.15) (2026-11-23)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from ^11.1.9 to ^11.1.10
+
 ## [5.0.14](https://github.com/netlify/primitives/compare/runtime-v5.0.13...runtime-v5.0.14) (2026-11-09)
 
 

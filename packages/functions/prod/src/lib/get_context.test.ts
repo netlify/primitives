@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest'
-import type { Context } from '@netlify/types'
+import type { FunctionContext } from '@netlify/types'
 
 import { contextStore } from './context_store.js'
 import { getContext } from './get_context.js'
 
-const mockContext = { requestId: 'test-request-123' } as unknown as Context
+const mockContext = { requestId: 'test-request-123' } as unknown as FunctionContext
 
 describe('getContext', () => {
   test('returns the context when called from within a request scope', () => {

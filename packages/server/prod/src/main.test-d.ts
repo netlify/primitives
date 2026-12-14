@@ -1,6 +1,6 @@
 import { expectTypeOf, test } from 'vitest'
 
-import { onHealthCheck, type Config, type HealthCheckHook } from './main.js'
+import { getContext, onHealthCheck, type Config, type Context, type HealthCheckHook } from './main.js'
 
 test('Config takes one path or several, each starting with a slash', () => {
   expectTypeOf({ path: '/api/*' as const }).toExtend<Config>()
@@ -38,6 +38,12 @@ test('Config takes a minimum and a maximum number of instances, each optional', 
   expectTypeOf({ scale: 2 }).not.toExtend<Config>()
 })
 
+test('Config takes sticky sessions as a boolean', () => {
+  expectTypeOf({ stickySessions: true }).toExtend<Config>()
+  expectTypeOf({ stickySessions: false }).toExtend<Config>()
+  expectTypeOf({ stickySessions: 'true' }).not.toExtend<Config>()
+})
+
 test('Health check hooks return a report, or nothing, synchronously or not', () => {
   expectTypeOf(() => ({ utilization: { db_pool: 0.4 } })).toExtend<HealthCheckHook>()
   expectTypeOf(() =>
@@ -51,4 +57,12 @@ test('Health check hooks return a report, or nothing, synchronously or not', () 
   expectTypeOf(onHealthCheck).toBeCallableWith(async () => {
     await Promise.resolve()
   })
+})
+
+test('Context has the members servers provide at runtime', () => {
+  expectTypeOf<Context>().not.toHaveProperty('next')
+  expectTypeOf<Context>().toHaveProperty('params')
+  expectTypeOf<Context>().toHaveProperty('rewrite')
+  expectTypeOf<Context>().toHaveProperty('geo')
+  expectTypeOf(getContext).returns.toEqualTypeOf<Context>()
 })

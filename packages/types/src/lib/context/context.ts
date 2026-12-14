@@ -8,38 +8,21 @@ interface NextOptions {
   sendConditionalRequest?: boolean
 }
 
-export interface Context {
+interface Deploy {
+  context: string
+  id: string
+  published: boolean
+  skewProtectionToken?: string
+}
+
+interface BaseContext {
   account: {
     id: string
   }
   cookies: Cookies
-  deploy: {
-    context: string
-    id: string
-    published: boolean
-    skewProtectionToken?: string
-  }
+  deploy: Deploy
   geo: Geo
   ip: string
-  json: (input: unknown) => Response
-  log: {
-    (...data: any[]): void
-    (message?: any, ...optionalParams: any[]): void
-  }
-  next(options?: NextOptions): Promise<Response>
-
-  /**
-   * @param request `Request` to be passed down the request chain. Defaults to the original `request` object passed into the Edge Function.
-   */
-  next(request: Request, options?: NextOptions): Promise<Response>
-
-  params: Record<string, string>
-
-  /**
-   * @deprecated Use a `URL` object instead: https://ntl.fyi/edge-rewrite
-   */
-  rewrite(url: string | URL): Promise<Response>
-
   requestId: string
   server: Server
   site: Site
@@ -52,3 +35,50 @@ export interface Context {
 
   waitUntil: (promise: Promise<unknown>) => void
 }
+
+// Undocumented members kept for backwards compatibility.
+interface LegacyContext {
+  /**
+   * @deprecated Use `Response.json()` instead.
+   */
+  json: (input: unknown) => Response
+
+  /**
+   * @deprecated Use `console.log()` instead.
+   */
+  log: {
+    (...data: any[]): void
+    (message?: any, ...optionalParams: any[]): void
+  }
+
+  /**
+   * @deprecated Use a `URL` object instead: https://ntl.fyi/edge-rewrite
+   */
+  rewrite(url: string | URL): Promise<Response>
+}
+
+/** {@link https://docs.netlify.com/build/functions/api/#context-object} */
+export interface FunctionContext extends BaseContext, LegacyContext {
+  deploy: Deploy & {
+    branch?: string
+  }
+  params: Record<string, string>
+}
+
+/** {@link https://docs.netlify.com/build/edge-functions/api/#netlify-specific-context-object} */
+export interface EdgeFunctionContext extends BaseContext, LegacyContext {
+  next(options?: NextOptions): Promise<Response>
+
+  /**
+   * @param request `Request` to be passed down the request chain. Defaults to the original `request` object passed into the Edge Function.
+   */
+  next(request: Request, options?: NextOptions): Promise<Response>
+
+  params: Record<string, string>
+}
+
+/** {@link https://docs.netlify.com/build/server/api/#context} */
+export type ServerContext = FunctionContext
+
+/** Members of every kind of compute. Prefer the type of the one you're writing. */
+export type Context = FunctionContext & EdgeFunctionContext

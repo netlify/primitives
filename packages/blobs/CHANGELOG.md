@@ -1,5 +1,41 @@
 # Changelog
 
+## [11.1.13](https://github.com/netlify/primitives/compare/blobs-v11.1.12...blobs-v11.1.13) (2026-12-10)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/dev-utils bumped from 6.1.1 to 6.1.2
+    * @netlify/otel bumped from ^7.0.9 to ^7.0.10
+
+## [11.1.12](https://github.com/netlify/primitives/compare/blobs-v11.1.11...blobs-v11.1.12) (2026-11-26)
+
+
+### Bug Fixes
+
+* **blobs:** make the local server behave like production ([#881](https://github.com/netlify/primitives/issues/881)) ([d9ee584](https://github.com/netlify/primitives/commit/d9ee58494776c6a49059bc8dc9e9ed4d8211b67b))
+
+## [11.1.11](https://github.com/netlify/primitives/compare/blobs-v11.1.10...blobs-v11.1.11) (2026-11-23)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/runtime-utils bumped from 3.0.1 to 3.1.0
+
+## [11.1.10](https://github.com/netlify/primitives/compare/blobs-v11.1.9...blobs-v11.1.10) (2026-11-23)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/dev-utils bumped from 6.1.0 to 6.1.1
+    * @netlify/otel bumped from ^7.0.8 to ^7.0.9
+
 ## [11.1.9](https://github.com/netlify/primitives/compare/blobs-v11.1.8...blobs-v11.1.9) (2026-11-09)
 
 

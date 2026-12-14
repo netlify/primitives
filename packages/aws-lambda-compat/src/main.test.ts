@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest'
 
-import type { Context } from '@netlify/types'
+import type { FunctionContext } from '@netlify/types'
 
 import type { HandlerEvent, HandlerContext } from './main.js'
 
 import { buildLambdaContext } from './lib/request_to_event.js'
 import { withLambda } from './main.js'
 
-const createNetlifyContext = (overrides: Partial<Context> = {}): Context =>
+const createNetlifyContext = (overrides: Partial<FunctionContext> = {}): FunctionContext =>
   ({
     requestId: 'test-request-id',
     account: { id: 'test-account' },
@@ -17,7 +17,6 @@ const createNetlifyContext = (overrides: Partial<Context> = {}): Context =>
     ip: '127.0.0.1',
     json: () => new Response(),
     log: () => {},
-    next: () => Promise.resolve(new Response()),
     params: {},
     rewrite: () => Promise.resolve(new Response()),
     server: {},
@@ -25,7 +24,7 @@ const createNetlifyContext = (overrides: Partial<Context> = {}): Context =>
     url: new URL('http://localhost'),
     waitUntil: () => {},
     ...overrides,
-  }) as Context
+  }) as FunctionContext
 
 describe('withLambda', () => {
   test('basic GET request', async () => {
