@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/netlify/primitives/compare/server-v0.2.0...server-v0.2.1) (2026-12-11)
+
+
+### Features
+
+* **server:** add `stickySessions` config property ([#895](https://github.com/netlify/primitives/issues/895)) ([ad0fd1a](https://github.com/netlify/primitives/commit/ad0fd1aeef87d0fc1b04ba295e1be37a59d19d4f))
+
 ## [0.2.0](https://github.com/netlify/primitives/compare/server-v0.1.6...server-v0.2.0) (2026-12-10)
 
 

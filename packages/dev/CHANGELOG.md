@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.2.9](https://github.com/netlify/primitives/compare/dev-v5.2.8...dev-v5.2.9) (2026-12-14)
+
+
+### Bug Fixes
+
+* **edge-functions-dev:** cache edge function configs between requests ([#865](https://github.com/netlify/primitives/issues/865)) ([ce1a472](https://github.com/netlify/primitives/commit/ce1a472ad0f5e299c71cf6d6a9554652a7a9acf4))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/edge-functions-dev bumped from 2.0.12 to 2.0.13
+
 ## [5.2.8](https://github.com/netlify/primitives/compare/dev-v5.2.7...dev-v5.2.8) (2026-12-10)
 
 
