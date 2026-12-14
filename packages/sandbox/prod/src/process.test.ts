@@ -150,7 +150,7 @@ test('wait resolves with the exit code and the output since the cursor', async (
   )
   const sandbox = await getSandbox('build', { ...options, fetch })
 
-  const result = await sandbox.commands.get('p1').wait({ interval: 0 })
+  const result = await sandbox.commands.get('p1').wait({ interval: '0ms' })
 
   expect(result).toStrictEqual({ exitCode: 2, stdout: 'ab', stderr: 'oops', truncated: false, timedOut: false })
 })

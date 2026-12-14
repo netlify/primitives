@@ -37,6 +37,7 @@ export interface SandboxPayload {
   memory_mb: number
   vcpus: number
   disk_size_mb: number
+  timeout_s: number
   created_at: string
   control_token?: ControlTokenPayload
 }
