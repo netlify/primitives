@@ -48,9 +48,9 @@ export interface CreateSandboxOptions {
   diskSize?: Size
 
   /**
-   * The longest the sandbox runs each time it starts, up to 8 hours, as a
-   * number of milliseconds or a string such as `"30m"`. When it runs out, we
-   * stop the sandbox and its processes. Defaults to 8 hours.
+   * The maximum duration the sandbox can run for each time it starts, up to 8
+   * hours, as a number of milliseconds or a string such as `"2h"`. When it
+   * runs out, we stop the sandbox and its processes. Defaults to 30 minutes.
    */
   timeout?: Duration
 
