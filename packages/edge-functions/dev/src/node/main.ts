@@ -476,10 +476,13 @@ export class EdgeFunctionsHandler {
     }
 
     // A declaration in `netlify.toml` can route the request to a function that
-    // did not load. Show the error of that function.
+    // did not load. Show the error of that function. If the extraction failed
+    // as a whole, no function has an in-source config, so we show that error.
+    // Do not run a function without its in-source config.
     const brokenFunction = functionNames.find((name) => name in errors)
-    if (brokenFunction) {
-      return { handle: () => this.renderError(JSON.stringify({ error: errors[brokenFunction] }), acceptsHTML) }
+    const error = brokenFunction ? errors[brokenFunction] : errors['']
+    if (error) {
+      return { handle: () => this.renderError(JSON.stringify({ error }), acceptsHTML) }
     }
 
     return {
