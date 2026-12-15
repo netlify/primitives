@@ -52,9 +52,20 @@ const headerValue = (redirectPath: string | undefined): string => {
     return '1'
   }
 
-  if (!redirectPath.startsWith('/') || redirectPath.startsWith('//') || redirectPath.startsWith('/\\')) {
+  // We refuse control characters. URL parsers drop tabs and line breaks, so
+  // "/\t/evil.example" would point to another site.
+  if (
+    !redirectPath.startsWith('/') ||
+    redirectPath.startsWith('//') ||
+    redirectPath.startsWith('/\\') ||
+    /\p{Cc}/u.test(redirectPath)
+  ) {
     throw new TypeError(`redirectPath must be a path on this site, such as "/dashboard". Got "${redirectPath}".`)
   }
 
-  return redirectPath
+  // A header can only hold ASCII, so we percent-encode anything else. Existing
+  // escapes stay as they are.
+  const url = new URL(redirectPath, 'https://netlify.invalid')
+
+  return url.pathname + url.search + url.hash
 }

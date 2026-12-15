@@ -27,6 +27,21 @@ test('`redirectToSignIn` refuses a redirect path that leaves the site', () => {
   }
 })
 
+test('`redirectToSignIn` refuses a redirect path with control characters', () => {
+  for (const redirectPath of ['/\t/example.com/', '/a\nb', '/a\rb', '/a\u0000b']) {
+    expect(() => redirectToSignIn({ redirectPath })).toThrow(TypeError)
+  }
+})
+
+test("`redirectToSignIn` percent-encodes a redirect path that isn't ASCII", () => {
+  expect(redirectToSignIn({ redirectPath: '/账户?tab=账单' }).headers.get('x-nf-sign-in')).toBe(
+    '/%E8%B4%A6%E6%88%B7?tab=%E8%B4%A6%E5%8D%95',
+  )
+  expect(redirectToSignIn({ redirectPath: '/caf%C3%A9?next=%2Fhome' }).headers.get('x-nf-sign-in')).toBe(
+    '/caf%C3%A9?next=%2Fhome',
+  )
+})
+
 test('`getRedirectToSignInResponse` describes the same response', () => {
   expect(getRedirectToSignInResponse({ redirectPath: '/dashboard' })).toStrictEqual({
     body: 'Sign in with Netlify to view this page.',

@@ -51,3 +51,20 @@ test('`redirectToSignIn` brings the visitor back to the path it is given', async
     await new Promise((resolve) => server.close(resolve))
   }
 })
+
+test("`redirectToSignIn` writes a redirect path that isn't ASCII to a Node.js response", async () => {
+  const server = createServer((_, res) => {
+    redirectToSignIn(res, { redirectPath: '/账户' })
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+
+  try {
+    const { port } = server.address() as AddressInfo
+    const response = await fetch(`http://127.0.0.1:${String(port)}/login`)
+
+    expect(response.status).toBe(401)
+    expect(response.headers.get('x-nf-sign-in')).toBe('/%E8%B4%A6%E6%88%B7')
+  } finally {
+    await new Promise((resolve) => server.close(resolve))
+  }
+})
