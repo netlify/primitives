@@ -84,7 +84,7 @@ export class Sandbox {
   /** The size of the sandbox's disk, in megabytes. */
   readonly diskSize: number
 
-  /** The longest the sandbox runs each time it starts, in milliseconds. */
+  /** The maximum duration the sandbox can run for each time it starts, in milliseconds. */
   readonly timeout: number
 
   /** When the sandbox was created. */
