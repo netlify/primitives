@@ -47,25 +47,30 @@ export const getRedirectToSignInResponse = (options: RedirectToSignInOptions = {
   status: 401,
 })
 
+const isSitePath = (path: string) => path.startsWith('/') && !path.startsWith('//') && !path.startsWith('/\\')
+
 const headerValue = (redirectPath: string | undefined): string => {
   if (redirectPath === undefined) {
     return '1'
   }
 
+  const error = new TypeError(`redirectPath must be a path on this site, such as "/dashboard". Got "${redirectPath}".`)
+
   // We refuse control characters. URL parsers drop tabs and line breaks, so
   // "/\t/evil.example" would point to another site.
-  if (
-    !redirectPath.startsWith('/') ||
-    redirectPath.startsWith('//') ||
-    redirectPath.startsWith('/\\') ||
-    /\p{Cc}/u.test(redirectPath)
-  ) {
-    throw new TypeError(`redirectPath must be a path on this site, such as "/dashboard". Got "${redirectPath}".`)
+  if (!isSitePath(redirectPath) || /\p{Cc}/u.test(redirectPath)) {
+    throw error
   }
 
   // A header can only hold ASCII, so we percent-encode anything else. Existing
   // escapes stay as they are.
   const url = new URL(redirectPath, 'https://netlify.invalid')
+  const encodedPath = url.pathname + url.search + url.hash
 
-  return url.pathname + url.search + url.hash
+  // Encoding collapses "/./" and "/../", which can turn a path into "//host".
+  if (!isSitePath(encodedPath)) {
+    throw error
+  }
+
+  return encodedPath
 }

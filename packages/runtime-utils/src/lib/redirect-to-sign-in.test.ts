@@ -22,7 +22,15 @@ test('`redirectToSignIn` brings the visitor back to the path it is given', () =>
 })
 
 test('`redirectToSignIn` refuses a redirect path that leaves the site', () => {
-  for (const redirectPath of ['https://example.com/', '//example.com/', '/\\example.com/', 'dashboard']) {
+  for (const redirectPath of [
+    'https://example.com/',
+    '//example.com/',
+    '/\\example.com/',
+    'dashboard',
+    '/.//example.com/',
+    '/a/..//example.com/',
+    '/%2e//example.com/',
+  ]) {
     expect(() => redirectToSignIn({ redirectPath })).toThrow(TypeError)
   }
 })
