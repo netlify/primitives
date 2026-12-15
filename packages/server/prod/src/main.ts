@@ -2,6 +2,7 @@ export type { ServerContext as Context, ServerRegion, ServerSize } from '@netlif
 
 export type { Config } from './lib/config.js'
 export { getContext } from './lib/context.js'
+export { redirectToSignIn, type RedirectToSignInOptions } from './lib/redirect-to-sign-in.js'
 export {
   onHealthCheck,
   onShutdown,

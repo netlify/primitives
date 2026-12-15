@@ -9,3 +9,4 @@ declare global {
 export type { Cookie, EdgeFunctionContext as Context } from '@netlify/types'
 export type { Config, IntegrationsConfig, Manifest, ManifestFunction } from './lib/config.js'
 export type { EdgeFunction } from './lib/edge-function.js'
+export { redirectToSignIn, type RedirectToSignInOptions } from '@netlify/runtime-utils'
