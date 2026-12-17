@@ -1,5 +1,16 @@
 # Changelog
 
+## [11.1.14](https://github.com/netlify/primitives/compare/blobs-v11.1.13...blobs-v11.1.14) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/dev-utils bumped from 6.1.2 to 6.1.3
+    * @netlify/otel bumped from ^7.0.10 to ^7.0.11
+    * @netlify/runtime-utils bumped from 3.1.0 to 3.2.0
+
 ## [11.1.13](https://github.com/netlify/primitives/compare/blobs-v11.1.12...blobs-v11.1.13) (2026-12-10)
 
 

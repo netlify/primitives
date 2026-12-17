@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.0.14](https://github.com/netlify/primitives/compare/edge-functions-dev-v2.0.13...edge-functions-dev-v2.0.14) (2026-12-17)
+
+
+### Bug Fixes
+
+* **edge-functions-dev:** show the error when the config extraction fails as a whole ([#916](https://github.com/netlify/primitives/issues/916)) ([3215d03](https://github.com/netlify/primitives/commit/3215d030600dfbe8da06ab0991c60ef9b2c89e16))
+* **edge-functions-dev:** skip edge functions whose config does not load ([#866](https://github.com/netlify/primitives/issues/866)) ([1c96efa](https://github.com/netlify/primitives/commit/1c96efa4ca4d4dc90403a62c7d94d854f6edab74))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/dev-utils bumped from 6.1.2 to 6.1.3
+    * @netlify/edge-functions bumped from 5.0.0 to 5.1.0
+    * @netlify/runtime-utils bumped from 3.1.0 to 3.2.0
+
 ## [2.0.13](https://github.com/netlify/primitives/compare/edge-functions-dev-v2.0.12...edge-functions-dev-v2.0.13) (2026-12-14)
 
 

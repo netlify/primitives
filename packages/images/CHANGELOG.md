@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.10](https://github.com/netlify/primitives/compare/images-v2.0.9...images-v2.0.10) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @netlify/dev-utils bumped from ^6.1.2 to ^6.1.3
+
 ## [2.0.9](https://github.com/netlify/primitives/compare/images-v2.0.8...images-v2.0.9) (2026-12-10)
 
 

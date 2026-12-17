@@ -1,5 +1,14 @@
 # Changelog
 
+## [3.0.1](https://github.com/netlify/primitives/compare/aws-lambda-compat-v3.0.0...aws-lambda-compat-v3.0.1) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/types bumped from 4.0.0 to 4.1.0
+
 ## [3.0.0](https://github.com/netlify/primitives/compare/aws-lambda-compat-v2.0.4...aws-lambda-compat-v3.0.0) (2026-12-10)
 
 

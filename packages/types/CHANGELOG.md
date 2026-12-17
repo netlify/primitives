@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.1.0](https://github.com/netlify/primitives/compare/types-v4.0.0...types-v4.1.0) (2026-12-17)
+
+
+### Features
+
+* add `redirectToSignIn` helper ([#918](https://github.com/netlify/primitives/issues/918)) ([687d1cb](https://github.com/netlify/primitives/commit/687d1cb9d2c05a4fc23b2912138544e489df21af))
+
 ## [4.0.0](https://github.com/netlify/primitives/compare/types-v3.3.1...types-v4.0.0) (2026-12-10)
 
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.1.3](https://github.com/netlify/primitives/compare/dev-utils-v6.1.2...dev-utils-v6.1.3) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * devDependencies
+    * @netlify/types bumped from 4.0.0 to 4.1.0
+
 ## [6.1.2](https://github.com/netlify/primitives/compare/dev-utils-v6.1.1...dev-utils-v6.1.2) (2026-12-10)
 
 

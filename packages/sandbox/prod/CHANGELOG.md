@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.2](https://github.com/netlify/primitives/compare/sandbox-v0.2.1...sandbox-v0.2.2) (2026-12-17)
+
+
+### Features
+
+* **sandbox:** add a timeout option to `getSandbox` ([#912](https://github.com/netlify/primitives/issues/912)) ([f074ab5](https://github.com/netlify/primitives/commit/f074ab5a61217d3060a1a8fd8092c74125074cd7))
+* **sandbox:** update default timeout ([#917](https://github.com/netlify/primitives/issues/917)) ([7c45b39](https://github.com/netlify/primitives/commit/7c45b39f3f8aeb03f009c1d2fe8c1086ad0d1c99))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/runtime-utils bumped from 3.1.0 to 3.2.0
+
 ## [0.2.1](https://github.com/netlify/primitives/compare/sandbox-v0.2.0...sandbox-v0.2.1) (2026-12-09)
 
 

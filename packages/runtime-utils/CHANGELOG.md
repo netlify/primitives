@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.0](https://github.com/netlify/primitives/compare/runtime-utils-v3.1.0...runtime-utils-v3.2.0) (2026-12-17)
+
+
+### Features
+
+* add `redirectToSignIn` helper ([#918](https://github.com/netlify/primitives/issues/918)) ([687d1cb](https://github.com/netlify/primitives/commit/687d1cb9d2c05a4fc23b2912138544e489df21af))
+* **sandbox:** add a timeout option to `getSandbox` ([#912](https://github.com/netlify/primitives/issues/912)) ([f074ab5](https://github.com/netlify/primitives/commit/f074ab5a61217d3060a1a8fd8092c74125074cd7))
+
 ## [3.1.0](https://github.com/netlify/primitives/compare/runtime-utils-v3.0.1...runtime-utils-v3.1.0) (2026-11-23)
 
 
