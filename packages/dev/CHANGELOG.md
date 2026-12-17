@@ -1,5 +1,24 @@
 # Changelog
 
+## [5.2.10](https://github.com/netlify/primitives/compare/dev-v5.2.9...dev-v5.2.10) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from 11.1.13 to 11.1.14
+    * @netlify/dev-utils bumped from 6.1.2 to 6.1.3
+    * @netlify/edge-functions-dev bumped from 2.0.13 to 2.0.14
+    * @netlify/functions-dev bumped from 2.0.23 to 2.0.24
+    * @netlify/headers bumped from 3.0.8 to 3.0.9
+    * @netlify/images bumped from 2.0.9 to 2.0.10
+    * @netlify/redirects bumped from 4.1.6 to 4.1.7
+    * @netlify/runtime bumped from 6.0.0 to 6.0.1
+    * @netlify/server-dev bumped from 0.1.12 to 0.1.13
+  * devDependencies
+    * @netlify/types bumped from 4.0.0 to 4.1.0
+
 ## [5.2.9](https://github.com/netlify/primitives/compare/dev-v5.2.8...dev-v5.2.9) (2026-12-14)
 
 

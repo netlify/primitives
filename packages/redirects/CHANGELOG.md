@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.1.7](https://github.com/netlify/primitives/compare/redirects-v4.1.6...redirects-v4.1.7) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/dev-utils bumped from 6.1.2 to 6.1.3
+
 ## [4.1.6](https://github.com/netlify/primitives/compare/redirects-v4.1.5...redirects-v4.1.6) (2026-12-10)
 
 

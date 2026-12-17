@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.2.2](https://github.com/netlify/primitives/compare/server-v0.2.1...server-v0.2.2) (2026-12-17)
+
+
+### Features
+
+* add `redirectToSignIn` helper ([#918](https://github.com/netlify/primitives/issues/918)) ([687d1cb](https://github.com/netlify/primitives/commit/687d1cb9d2c05a4fc23b2912138544e489df21af))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/runtime-utils bumped from 3.1.0 to 3.2.0
+    * @netlify/types bumped from 4.0.0 to 4.1.0
+
 ## [0.2.1](https://github.com/netlify/primitives/compare/server-v0.2.0...server-v0.2.1) (2026-12-11)
 
 

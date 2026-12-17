@@ -25,7 +25,7 @@
       }
     }
   },
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "TypeScript utilities for interacting with Netlify Functions",
   "files": [
     "dist/**/*.js",
@@ -68,9 +68,9 @@
     "test": "test"
   },
   "dependencies": {
-    "@netlify/cache": "4.2.3",
-    "@netlify/runtime-utils": "3.1.0",
-    "@netlify/types": "4.0.0"
+    "@netlify/cache": "4.2.4",
+    "@netlify/runtime-utils": "3.2.0",
+    "@netlify/types": "4.1.0"
   },
   "devDependencies": {
     "npm-run-all2": "^5.0.0",

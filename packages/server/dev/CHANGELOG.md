@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.13](https://github.com/netlify/primitives/compare/server-dev-v0.1.12...server-dev-v0.1.13) (2026-12-17)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/dev-utils bumped from 6.1.2 to 6.1.3
+
 ## [0.1.12](https://github.com/netlify/primitives/compare/server-dev-v0.1.11...server-dev-v0.1.12) (2026-12-10)
 
 
