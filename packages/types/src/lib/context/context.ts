@@ -29,7 +29,8 @@ interface BaseContext {
   url: URL
 
   /**
-   * The Netlify user who passed SSO site protection for this request.
+   * The Netlify user who signed in with Netlify to make this request. It's
+   * undefined when the visitor hasn't signed in.
    */
   user?: NetlifyUser
 
