@@ -240,6 +240,26 @@ jobs:
           else
             npm publish packages/server/prod/ --provenance --access=public
           fi
+      - name: Publish @netlify/access
+        if:
+          ${{ steps.release.outputs['packages/access/prod--release_created'] || github.event_name == 'workflow_dispatch'
+          }}
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            npm publish packages/access/prod/ --provenance --access=public || true
+          else
+            npm publish packages/access/prod/ --provenance --access=public
+          fi
+      - name: Publish @netlify/access-dev
+        if:
+          ${{ steps.release.outputs['packages/access/dev--release_created'] || github.event_name == 'workflow_dispatch'
+          }}
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            npm publish packages/access/dev/ --provenance --access=public || true
+          else
+            npm publish packages/access/dev/ --provenance --access=public
+          fi
       - name: Publish @netlify/dev
         if: ${{ steps.release.outputs['packages/dev--release_created'] || github.event_name == 'workflow_dispatch' }}
         run: |

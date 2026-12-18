@@ -5,6 +5,7 @@ import type { Duplex } from 'node:stream'
 import path from 'node:path'
 import process from 'node:process'
 
+import { getAccountUser, LocalSignIn } from '@netlify/access-dev'
 import { parseAIGatewayContext, setupAIGateway } from '@netlify/ai/bootstrap'
 import { resolveConfig } from '@netlify/config'
 import {
@@ -202,11 +203,12 @@ interface HandleOptions {
   serverAddress?: string
 }
 
-export type ResponseType = 'edge-function' | 'function' | 'image' | 'redirect' | 'server' | 'static'
+export type ResponseType = 'edge-function' | 'function' | 'image' | 'redirect' | 'server' | 'sign-in' | 'static'
 
 export class NetlifyDev {
   #apiHost?: string
   #apiScheme?: string
+  #apiURL?: string
   #apiToken?: string
   #cleanupJobs: (() => Promise<void>)[]
   #edgeFunctionsHandler?: EdgeFunctionsHandler
@@ -237,6 +239,7 @@ export class NetlifyDev {
   #redirectsHandler?: RedirectsHandler
   #serverHandler?: ServerHandler
   #serverAddress?: string | null
+  #signIn: LocalSignIn
   #siteID?: string
   #staticHandler?: StaticHandler
   #staticHandlerAdditionalDirectories: string[]
@@ -248,6 +251,7 @@ export class NetlifyDev {
 
       this.#apiHost = apiURL.host
       this.#apiScheme = apiURL.protocol.slice(0, -1)
+      this.#apiURL = options.apiURL
     }
 
     const projectRoot = options.projectRoot ?? process.cwd()
@@ -276,6 +280,19 @@ export class NetlifyDev {
     this.#projectRoot = projectRoot
     this.#staticHandlerAdditionalDirectories = options.staticFiles?.directories ?? []
     this.#skipGitignore = options.skipGitignore ?? false
+
+    let accountUser: ReturnType<typeof getAccountUser> | undefined
+    this.#signIn = new LocalSignIn({
+      getDefaultUser: async () => {
+        if (!this.#apiToken) {
+          return undefined
+        }
+
+        accountUser ??= getAccountUser(this.#apiToken, this.#apiURL)
+
+        return accountUser
+      },
+    })
   }
 
   private getServerAddress(requestServerAddress?: string) {
@@ -308,6 +325,40 @@ export class NetlifyDev {
     getWriteRequest: () => Request,
     destPath: string,
     options: HandleOptions = {},
+  ): Promise<{ response: Response; type: ResponseType } | undefined> {
+    const signInResponse = this.#signIn.isRoute(readRequest)
+      ? await this.#signIn.handleRoute(getWriteRequest())
+      : undefined
+    if (signInResponse) {
+      return { response: signInResponse, type: 'sign-in' }
+    }
+
+    this.#signIn.setAccessInfo(readRequest.headers)
+
+    const result = await this.handleRequestChain(
+      readRequest,
+      () => {
+        const request = getWriteRequest()
+        this.#signIn.setAccessInfo(request.headers)
+
+        return request
+      },
+      destPath,
+      options,
+    )
+
+    if (result) {
+      result.response = await this.#signIn.handleResponse(readRequest, result.response)
+    }
+
+    return result
+  }
+
+  private async handleRequestChain(
+    readRequest: Request,
+    getWriteRequest: () => Request,
+    destPath: string,
+    options: HandleOptions,
   ): Promise<{ response: Response; type: ResponseType } | undefined> {
     const getServerAddress = () => this.getServerAddress(options.serverAddress)
 
