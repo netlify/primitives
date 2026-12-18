@@ -1,6 +1,6 @@
 {
   "name": "@netlify/runtime",
-  "version": "6.0.1",
+  "version": "6.0.2",
   "description": "Netlify compute runtime",
   "type": "module",
   "engines": {
@@ -33,9 +33,9 @@
   },
   "author": "Netlify Inc.",
   "dependencies": {
-    "@netlify/blobs": "^11.1.14",
-    "@netlify/cache": "4.2.4",
-    "@netlify/runtime-utils": "3.2.0",
+    "@netlify/blobs": "^11.1.15",
+    "@netlify/cache": "4.2.5",
+    "@netlify/runtime-utils": "3.2.1",
     "@netlify/types": "4.1.0"
   },
   "devDependencies": {

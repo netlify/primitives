@@ -6,6 +6,14 @@
   "release-type": "node",
   "separate-pull-requests": false,
   "packages": {
+    "packages/access/dev": {
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true
+    },
+    "packages/access/prod": {
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true
+    },
     "packages/ai": {},
     "packages/aws-lambda-compat": {
       "prerelease": true,

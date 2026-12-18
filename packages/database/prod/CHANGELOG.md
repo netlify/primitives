@@ -1,5 +1,14 @@
 # Changelog
 
+## [2.0.6](https://github.com/netlify/primitives/compare/database-v2.0.5...database-v2.0.6) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/runtime-utils bumped from 3.2.0 to 3.2.1
+
 ## [2.0.5](https://github.com/netlify/primitives/compare/database-v2.0.4...database-v2.0.5) (2026-12-17)
 
 

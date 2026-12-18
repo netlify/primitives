@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.3](https://github.com/netlify/primitives/compare/sandbox-v0.2.2...sandbox-v0.2.3) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/runtime-utils bumped from 3.2.0 to 3.2.1
+
 ## [0.2.2](https://github.com/netlify/primitives/compare/sandbox-v0.2.1...sandbox-v0.2.2) (2026-12-17)
 
 
