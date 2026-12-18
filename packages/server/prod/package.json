@@ -32,7 +32,6 @@
     "publint": "npx -y publint --strict"
   },
   "dependencies": {
-    "@netlify/runtime-utils": "3.2.0",
     "@netlify/types": "4.1.0",
     "ws": "^8.18.0"
   },

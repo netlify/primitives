@@ -48,7 +48,6 @@
     "tsup": "^8.0.0"
   },
   "dependencies": {
-    "@netlify/runtime-utils": "3.2.0",
     "@netlify/types": "4.1.0"
   }
 }
