@@ -8,6 +8,8 @@
     "packages/test-utils",
     "packages/runtime-utils",
     "packages/otel",
+    "packages/access/dev",
+    "packages/access/prod",
     "packages/blobs",
     "packages/cache",
     "packages/database/dev",

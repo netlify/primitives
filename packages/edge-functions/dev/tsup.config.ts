@@ -34,10 +34,20 @@ export default defineConfig({
 
     // We need to bundle the bootstrap layer with the package because Deno
     // does not support HTTP imports when inside a `node_modules` directory.
+    // We import `server.ts` so it patches the globals, and re-export
+    // `handleRequest` for the workers.
     const distBootstrapPath = path.resolve(distPath, 'deno', BOOTSTRAP_FILENAME)
-    await execa('deno', ['run', '--allow-all', '--no-lock', 'bootstrap-bundle.mjs', bootstrapURL, distBootstrapPath], {
-      stdio: 'inherit',
-    })
+    const bootstrapEntryPath = path.resolve(distPath, 'bootstrap-entry.ts')
+    await fs.writeFile(
+      bootstrapEntryPath,
+      `import ${JSON.stringify(bootstrapURL)}\nexport { handleRequest } from ${JSON.stringify(new URL('handler.ts', bootstrapURL).href)}\n`,
+    )
+    await execa(
+      'deno',
+      ['run', '--allow-all', '--no-lock', 'bootstrap-bundle.mjs', bootstrapEntryPath, distBootstrapPath],
+      { stdio: 'inherit' },
+    )
+    await fs.rm(bootstrapEntryPath)
 
     // In addition to putting the bootstrap file in `dist`, we must also
     // put it in the source directory so that the reference to the bootstrap

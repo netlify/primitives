@@ -1,4 +1,6 @@
 {
+  "packages/access/dev": "0.1.0",
+  "packages/access/prod": "0.1.0",
   "packages/aws-lambda-compat": "3.0.1",
   "packages/ai": "1.0.4",
   "packages/blobs": "11.1.14",

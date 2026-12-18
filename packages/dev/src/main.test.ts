@@ -428,6 +428,67 @@ describe('Handling requests', () => {
     // TODO(FRB-1834): Implement this test when edge functions are supported
     test.todo('Headers rules matching a path are not applied to edge function responses')
 
+    test('Emulates signing in with Netlify', async () => {
+      const fixture = new Fixture()
+        .withFile(
+          'netlify/edge-functions/admin.mjs',
+          `export default async (req, context) => {
+             if (!context.user) {
+               return new Response("Sign in", { status: 401, headers: { "x-nf-sign-in": "/admin" } });
+             }
+
+             return new Response(\`Admin: \${context.user.email}\`);
+           };
+           export const config = { path: "/admin" };
+          `,
+        )
+        .withFile(
+          'netlify/functions/dashboard.mjs',
+          `export default async (req, context) => {
+           if (!context.user) {
+             return new Response("Sign in", { status: 401, headers: { "x-nf-sign-in": "1" } });
+           }
+
+           return new Response(\`Hello, \${context.user.email} (\${context.user.id})\`);
+         };
+         export const config = { path: "/dashboard" };
+        `,
+        )
+      const directory = await fixture.create()
+      const dev = new NetlifyDev({
+        projectRoot: directory,
+        edgeFunctions: {},
+        geolocation: { enabled: false },
+      })
+      await dev.start()
+
+      const signInPage = await dev.handleAndIntrospect(new Request('https://site.netlify/dashboard?tab=1'))
+      expect(signInPage?.response.status).toBe(401)
+      expect(await signInPage?.response.text()).toContain('name="redirect" value="/dashboard?tab=1"')
+
+      const signIn = await dev.handleAndIntrospect(
+        new Request('https://site.netlify/.netlify/dev/sign-in', {
+          method: 'POST',
+          body: new URLSearchParams({ email: 'jane@example.com', id: 'user-1', redirect: '/dashboard?tab=1' }),
+        }),
+      )
+      expect(signIn?.type).toBe('sign-in')
+      expect(signIn?.response.headers.get('location')).toBe('/dashboard?tab=1')
+
+      const cookie = signIn?.response.headers.get('set-cookie')?.split(';')[0] ?? ''
+      const res = await dev.handle(new Request('https://site.netlify/dashboard', { headers: { cookie } }))
+      expect(await res?.text()).toBe('Hello, jane@example.com (user-1)')
+
+      const edgeRes = await dev.handle(new Request('https://site.netlify/admin', { headers: { cookie } }))
+      expect(await edgeRes?.text()).toBe('Admin: jane@example.com')
+
+      const edgeSignInPage = await dev.handle(new Request('https://site.netlify/admin'))
+      expect(await edgeSignInPage?.text()).toContain('name="redirect" value="/admin"')
+
+      await dev.stop()
+      await fixture.destroy()
+    })
+
     test('Invoking a function, updating its contents and invoking it again', async () => {
       let fixture = new Fixture()
         .withFile(
@@ -867,6 +928,7 @@ describe('Handling requests', () => {
         params: {
           '0': 'two/three',
         },
+        path: '/hello/terminate/*',
         server: {
           region: 'dev',
         },
@@ -1139,6 +1201,7 @@ describe('Handling requests', () => {
           params: {
             '0': 'two/three',
           },
+          path: '/hello/terminate/*',
           // TODO: This doesn't exist in edge functions but it should.
           // path: '/hello/terminate/*',
           server: {
