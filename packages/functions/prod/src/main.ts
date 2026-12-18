@@ -13,7 +13,6 @@ export { getContext } from './lib/get_context.js'
  * @deprecated Import `purgeCache` from `@netlify/cache` instead.
  */
 export const purgeCache = purgeCacheFromCache
-export { redirectToSignIn, type RedirectToSignInOptions } from '@netlify/runtime-utils'
 export { schedule } from './lib/schedule.js'
 export { stream } from './lib/stream.js'
 export { SYNCHRONOUS_FUNCTION_TIMEOUT, BACKGROUND_FUNCTION_TIMEOUT } from './lib/consts.js'
