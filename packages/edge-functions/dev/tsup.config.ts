@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { argv } from 'node:process'
 
 import { getURL } from '@netlify/edge-functions-bootstrap/version'
@@ -44,7 +44,14 @@ export default defineConfig({
     )
     await execa(
       'deno',
-      ['run', '--allow-all', '--no-lock', 'bootstrap-bundle.mjs', bootstrapEntryPath, distBootstrapPath],
+      [
+        'run',
+        '--allow-all',
+        '--no-lock',
+        'bootstrap-bundle.mjs',
+        pathToFileURL(bootstrapEntryPath).href,
+        distBootstrapPath,
+      ],
       { stdio: 'inherit' },
     )
     await fs.rm(bootstrapEntryPath)
