@@ -43,7 +43,7 @@
   },
   "author": "Netlify Inc.",
   "devDependencies": {
-    "tsup": "^8.0.2"
+    "tsup": "^9.0.0"
   },
   "engines": {
     "node": ">=22.12.0"
