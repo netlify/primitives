@@ -6,6 +6,7 @@ export {
   onHealthCheck,
   onShutdown,
   onStart,
+  type HealthCheckContext,
   type HealthCheckHook,
   type HealthCheckOptions,
   type HealthReport,

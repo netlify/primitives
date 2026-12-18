@@ -112,6 +112,18 @@ onHealthCheck(
 )
 ```
 
+A hook receives a context with `requests`, the number of requests the instance is handling. Use it to report load from
+concurrency without counting requests yourself:
+
+```js
+onHealthCheck(({ requests }) => ({
+  utilization: { concurrency: requests / MAX_CONCURRENT_REQUESTS },
+}))
+```
+
+A request counts until its response has been fully sent, so a streaming response counts for as long as it streams.
+WebSocket connections aren't included.
+
 The platform calls each hook in the background, at most once per `interval` (1 second by default, and at least 1
 second), so a hook can be synchronous or asynchronous. `utilization` entries are fractions between 0 and 1,
 `applicationUtilization` replaces the overall figure, and `namedMetrics` are recorded for observability only. A hook

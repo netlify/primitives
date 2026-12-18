@@ -1,6 +1,13 @@
 import { expectTypeOf, test } from 'vitest'
 
-import { getContext, onHealthCheck, type Config, type Context, type HealthCheckHook } from './main.js'
+import {
+  getContext,
+  onHealthCheck,
+  type Config,
+  type Context,
+  type HealthCheckContext,
+  type HealthCheckHook,
+} from './main.js'
 
 test('Config takes one path or several, each starting with a slash', () => {
   expectTypeOf({ path: '/api/*' as const }).toExtend<Config>()
@@ -51,6 +58,15 @@ test('Health check hooks return a report, or nothing, synchronously or not', () 
   ).toExtend<HealthCheckHook>()
   expectTypeOf(() => ({ utilization: 0.4 })).not.toExtend<HealthCheckHook>()
   expectTypeOf(() => ({ namedMetrics: { waiting: '2' } })).not.toExtend<HealthCheckHook>()
+
+  // A hook can read the context it's called with, or leave it out.
+  expectTypeOf((context: HealthCheckContext) => ({
+    utilization: { concurrency: context.requests / 10 },
+  })).toExtend<HealthCheckHook>()
+  expectTypeOf(onHealthCheck).toBeCallableWith((context) => ({
+    utilization: { concurrency: context.requests / 10 },
+  }))
+  expectTypeOf<HealthCheckContext>().toEqualTypeOf<{ requests: number }>()
 
   // Passed straight to `onHealthCheck`, a hook can have no return statement.
   expectTypeOf(onHealthCheck).toBeCallableWith(() => {})

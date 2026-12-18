@@ -41,7 +41,20 @@ export interface HealthReport {
   namedMetrics?: Record<string, number>
 }
 
-export type HealthCheckHook = (() => HealthReport | undefined | Promise<HealthReport | undefined>) | LifecycleHook
+/**
+ * What a health check hook receives.
+ */
+export interface HealthCheckContext {
+  /**
+   * How many requests the instance is handling. A request counts until its
+   * response has been fully sent. WebSocket connections aren't included.
+   */
+  requests: number
+}
+
+export type HealthCheckHook =
+  | ((context: HealthCheckContext) => HealthReport | undefined | Promise<HealthReport | undefined>)
+  | ((context: HealthCheckContext) => void | Promise<void>)
 
 export interface HealthCheckOptions {
   /**
