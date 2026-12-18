@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "@netlify/types": "4.1.0",
-    "ws": "^8.18.0"
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "@types/ws": "^8.18.0",
