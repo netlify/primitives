@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.1](https://github.com/netlify/primitives/compare/runtime-utils-v3.2.0...runtime-utils-v3.2.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* remove `redirectToSignIn` helper ([#921](https://github.com/netlify/primitives/issues/921)) ([356e057](https://github.com/netlify/primitives/commit/356e0578a546d7d983362ae4b38e544564dd92aa))
+
 ## [3.2.0](https://github.com/netlify/primitives/compare/runtime-utils-v3.1.0...runtime-utils-v3.2.0) (2026-12-17)
 
 

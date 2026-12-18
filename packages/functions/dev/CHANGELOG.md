@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.0.25](https://github.com/netlify/primitives/compare/functions-dev-v2.0.24...functions-dev-v2.0.25) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from 11.1.14 to 11.1.15
+    * @netlify/functions bumped from 7.1.0 to 7.1.1
+
 ## [2.0.24](https://github.com/netlify/primitives/compare/functions-dev-v2.0.23...functions-dev-v2.0.24) (2026-12-17)
 
 

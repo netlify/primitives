@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.2.5](https://github.com/netlify/primitives/compare/cache-v4.2.4...cache-v4.2.5) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/runtime-utils bumped from 3.2.0 to 3.2.1
+
 ## [4.2.4](https://github.com/netlify/primitives/compare/cache-v4.2.3...cache-v4.2.4) (2026-12-17)
 
 

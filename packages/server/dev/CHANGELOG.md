@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.14](https://github.com/netlify/primitives/compare/server-dev-v0.1.13...server-dev-v0.1.14) (2026-12-18)
+
+
+### Features
+
+* add `access` package ([#924](https://github.com/netlify/primitives/issues/924)) ([9b1fdb1](https://github.com/netlify/primitives/commit/9b1fdb133d50e64ff80e5722d6c45704924508a2))
+
 ## [0.1.13](https://github.com/netlify/primitives/compare/server-dev-v0.1.12...server-dev-v0.1.13) (2026-12-17)
 
 

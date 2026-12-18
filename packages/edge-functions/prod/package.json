@@ -1,6 +1,6 @@
 {
   "name": "@netlify/edge-functions",
-  "version": "5.1.0",
+  "version": "5.1.1",
   "description": "TypeScript utilities for interacting with Netlify Edge Functions",
   "type": "module",
   "engines": {
