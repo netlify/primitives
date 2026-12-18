@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.4](https://github.com/netlify/primitives/compare/server-v0.2.3...server-v0.2.4) (2026-12-18)
+
+
+### Features
+
+* **server:** pass the requests in flight to health check hooks ([#923](https://github.com/netlify/primitives/issues/923)) ([43b42a8](https://github.com/netlify/primitives/commit/43b42a8151446d4d9c5bb4feb23d9ea79b00cfd1))
+
 ## [0.2.3](https://github.com/netlify/primitives/compare/server-v0.2.2...server-v0.2.3) (2026-12-18)
 
 

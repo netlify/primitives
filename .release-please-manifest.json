@@ -23,7 +23,7 @@
   "packages/runtime-utils": "3.2.1",
   "packages/sandbox/prod": "0.2.3",
   "packages/server/dev": "0.1.14",
-  "packages/server/prod": "0.2.3",
+  "packages/server/prod": "0.2.4",
   "packages/static": "4.0.1",
   "packages/types": "4.1.0"
 }
