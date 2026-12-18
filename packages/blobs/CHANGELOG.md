@@ -1,5 +1,14 @@
 # Changelog
 
+## [11.1.15](https://github.com/netlify/primitives/compare/blobs-v11.1.14...blobs-v11.1.15) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/runtime-utils bumped from 3.2.0 to 3.2.1
+
 ## [11.1.14](https://github.com/netlify/primitives/compare/blobs-v11.1.13...blobs-v11.1.14) (2026-12-17)
 
 

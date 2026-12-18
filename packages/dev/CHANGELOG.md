@@ -1,5 +1,24 @@
 # Changelog
 
+## [5.3.0](https://github.com/netlify/primitives/compare/dev-v5.2.10...dev-v5.3.0) (2026-12-18)
+
+
+### Features
+
+* add `access` package ([#924](https://github.com/netlify/primitives/issues/924)) ([9b1fdb1](https://github.com/netlify/primitives/commit/9b1fdb133d50e64ff80e5722d6c45704924508a2))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/access-dev bumped from 0.1.0 to 0.1.1
+    * @netlify/blobs bumped from 11.1.14 to 11.1.15
+    * @netlify/edge-functions-dev bumped from 2.0.14 to 2.1.0
+    * @netlify/functions-dev bumped from 2.0.24 to 2.0.25
+    * @netlify/runtime bumped from 6.0.1 to 6.0.2
+    * @netlify/server-dev bumped from 0.1.13 to 0.1.14
+
 ## [5.2.10](https://github.com/netlify/primitives/compare/dev-v5.2.9...dev-v5.2.10) (2026-12-17)
 
 

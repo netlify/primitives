@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.1.0](https://github.com/netlify/primitives/compare/edge-functions-dev-v2.0.14...edge-functions-dev-v2.1.0) (2026-12-18)
+
+
+### Features
+
+* add `access` package ([#924](https://github.com/netlify/primitives/issues/924)) ([9b1fdb1](https://github.com/netlify/primitives/commit/9b1fdb133d50e64ff80e5722d6c45704924508a2))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/edge-functions bumped from 5.1.0 to 5.1.1
+    * @netlify/runtime-utils bumped from 3.2.0 to 3.2.1
+
 ## [2.0.14](https://github.com/netlify/primitives/compare/edge-functions-dev-v2.0.13...edge-functions-dev-v2.0.14) (2026-12-17)
 
 

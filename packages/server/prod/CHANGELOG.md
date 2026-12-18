@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.3](https://github.com/netlify/primitives/compare/server-v0.2.2...server-v0.2.3) (2026-12-18)
+
+
+### Bug Fixes
+
+* remove `redirectToSignIn` helper ([#921](https://github.com/netlify/primitives/issues/921)) ([356e057](https://github.com/netlify/primitives/commit/356e0578a546d7d983362ae4b38e544564dd92aa))
+
 ## [0.2.2](https://github.com/netlify/primitives/compare/server-v0.2.1...server-v0.2.2) (2026-12-17)
 
 

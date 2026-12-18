@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.1](https://github.com/netlify/primitives/compare/edge-functions-v5.1.0...edge-functions-v5.1.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* remove `redirectToSignIn` helper ([#921](https://github.com/netlify/primitives/issues/921)) ([356e057](https://github.com/netlify/primitives/commit/356e0578a546d7d983362ae4b38e544564dd92aa))
+
 ## [5.1.0](https://github.com/netlify/primitives/compare/edge-functions-v5.0.0...edge-functions-v5.1.0) (2026-12-17)
 
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [7.1.1](https://github.com/netlify/primitives/compare/functions-v7.1.0...functions-v7.1.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* remove `redirectToSignIn` helper ([#921](https://github.com/netlify/primitives/issues/921)) ([356e057](https://github.com/netlify/primitives/commit/356e0578a546d7d983362ae4b38e544564dd92aa))
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/cache bumped from 4.2.4 to 4.2.5
+
 ## [7.1.0](https://github.com/netlify/primitives/compare/functions-v7.0.0...functions-v7.1.0) (2026-12-17)
 
 

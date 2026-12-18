@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.0.2](https://github.com/netlify/primitives/compare/runtime-v6.0.1...runtime-v6.0.2) (2026-12-18)
+
+
+### Dependencies
+
+* The following workspace dependencies were updated
+  * dependencies
+    * @netlify/blobs bumped from ^11.1.14 to ^11.1.15
+    * @netlify/cache bumped from 4.2.4 to 4.2.5
+    * @netlify/runtime-utils bumped from 3.2.0 to 3.2.1
+
 ## [6.0.1](https://github.com/netlify/primitives/compare/runtime-v6.0.0...runtime-v6.0.1) (2026-12-17)
 
 
