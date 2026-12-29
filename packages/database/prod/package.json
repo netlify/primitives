@@ -56,6 +56,7 @@
     "@neondatabase/serverless": "^1.1.0",
     "@netlify/runtime-utils": "3.2.1",
     "pg": "^8.13.0",
+    "pg-query-stream": "^4.17.1",
     "waddler": "^0.1.1",
     "ws": "^8.18.0"
   },

@@ -1,17 +1,33 @@
+import { EventEmitter } from 'node:events'
+
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 import { getConnectionString, getDatabase, MissingDatabaseConnectionError } from './main.js'
 
-const { mockWaddlerNodePostgres, mockWaddlerNeonHttp, mockPgPool, mockNeonPool, mockNeon, mockNeonConfig } = vi.hoisted(
-  () => ({
-    mockWaddlerNodePostgres: vi.fn().mockReturnValue('node-postgres-sql'),
-    mockWaddlerNeonHttp: vi.fn().mockReturnValue('neon-http-sql'),
+const {
+  mockWaddlerNodePostgres,
+  mockWaddlerNeonHttp,
+  mockWaddlerNeonServerless,
+  mockPgPool,
+  mockNeonClient,
+  mockNeonPool,
+  mockNeon,
+  mockNeonConfig,
+} = vi.hoisted(() => {
+  const createSQL = (driver: string) =>
+    Object.assign(() => ({ toSQL: () => ({ sql: 'SELECT 1', params: [] }) }), { driver })
+
+  return {
+    mockWaddlerNodePostgres: vi.fn().mockReturnValue(createSQL('node-postgres')),
+    mockWaddlerNeonHttp: vi.fn().mockReturnValue(createSQL('neon-http')),
+    mockWaddlerNeonServerless: vi.fn(),
     mockPgPool: vi.fn(),
+    mockNeonClient: vi.fn(),
     mockNeonPool: vi.fn(),
     mockNeon: vi.fn().mockReturnValue('neon-http-client'),
     mockNeonConfig: {},
-  }),
-)
+  }
+})
 
 vi.mock('waddler/node-postgres', () => ({
   waddler: mockWaddlerNodePostgres,
@@ -21,11 +37,16 @@ vi.mock('waddler/neon-http', () => ({
   waddler: mockWaddlerNeonHttp,
 }))
 
+vi.mock('waddler/neon-serverless', () => ({
+  waddler: mockWaddlerNeonServerless,
+}))
+
 vi.mock('pg', () => ({
   default: { Pool: mockPgPool },
 }))
 
 vi.mock('@neondatabase/serverless', () => ({
+  Client: mockNeonClient,
   Pool: mockNeonPool,
   neon: mockNeon,
   neonConfig: mockNeonConfig,
@@ -70,7 +91,7 @@ describe('getDatabase', () => {
     expect(mockNeonPool).not.toHaveBeenCalled()
     expect(result).toEqual({
       driver: 'server',
-      sql: 'node-postgres-sql',
+      sql: expect.objectContaining({ driver: 'node-postgres' }),
       pool: expect.any(Object),
       connectionString: CONNECTION_STRING,
     })
@@ -100,7 +121,7 @@ describe('getDatabase', () => {
     expect(mockNeon).toHaveBeenCalledWith(CONNECTION_STRING)
     expect(result).toEqual({
       driver: 'serverless',
-      sql: 'neon-http-sql',
+      sql: expect.objectContaining({ driver: 'neon-http' }),
       pool: expect.any(Object),
       httpClient: expect.any(Function),
       connectionString: CONNECTION_STRING,
@@ -236,6 +257,60 @@ describe('getDatabase', () => {
       // plain string in the test, which is all the apply trap needs.
     ;(db.httpClient as unknown as (query: string) => unknown)('select 1')
     expect(mockNeon).toHaveBeenLastCalledWith(OTHER_CONNECTION_STRING)
+  })
+
+  it('streams over a pooled connection with node-postgres', async () => {
+    const connect = vi.fn().mockRejectedValue(new Error('stop before querying'))
+    mockPgPool.mockImplementation(function () {
+      return { connect }
+    })
+    process.env.NETLIFY_DB_URL = CONNECTION_STRING
+
+    await expect(getDatabase().sql`SELECT 1`.stream().next()).rejects.toThrow('Failed query')
+
+    expect(connect).toHaveBeenCalledOnce()
+    expect(mockNeonClient).not.toHaveBeenCalled()
+  })
+
+  it('streams over a new connection that uses rotated credentials when serverless', async () => {
+    mockNeonClient.mockImplementation(function () {
+      return { connect: vi.fn().mockRejectedValue(new Error('stop before querying')) }
+    })
+    process.env.NETLIFY_DB_URL = CONNECTION_STRING
+    process.env.NETLIFY_DB_DRIVER = 'serverless'
+    const db = getDatabase()
+    process.env.NETLIFY_DB_URL = OTHER_CONNECTION_STRING
+
+    await expect(db.sql`SELECT 1`.stream().next()).rejects.toThrow('Failed query')
+
+    expect(mockNeonClient).toHaveBeenCalledExactlyOnceWith(OTHER_CONNECTION_STRING)
+  })
+
+  it('closes a failed serverless connection without waiting for it', async () => {
+    const failure = new Error('Connection terminated unexpectedly')
+    const client = Object.assign(new EventEmitter(), {
+      connect: vi.fn().mockResolvedValue(undefined),
+      // The Neon client never settles `end()` on a dropped connection.
+      end: vi.fn(() => new Promise(() => undefined)),
+    })
+    mockNeonClient.mockImplementation(function () {
+      return client
+    })
+    mockWaddlerNeonServerless.mockReturnValue(() => ({
+      append: vi.fn(),
+      stream: async function* () {
+        yield await Promise.resolve({ id: 1 })
+      },
+    }))
+    process.env.NETLIFY_DB_URL = CONNECTION_STRING
+    process.env.NETLIFY_DB_DRIVER = 'serverless'
+    const rows = getDatabase().sql`SELECT 1`.stream()
+
+    await rows.next()
+    client.emit('error', failure)
+
+    await expect(rows.next()).rejects.toMatchObject({ cause: failure })
+    expect(client.end).toHaveBeenCalledOnce()
   })
 })
 

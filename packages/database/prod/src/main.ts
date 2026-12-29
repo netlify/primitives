@@ -1,13 +1,15 @@
-import { neon, neonConfig, Pool as NeonPool } from '@neondatabase/serverless'
+import { Client as NeonClient, neon, neonConfig, Pool as NeonPool } from '@neondatabase/serverless'
 import ws from 'ws'
 import pg from 'pg'
 import type { SQL } from 'waddler'
 import { waddler as waddlerNeonHttp } from 'waddler/neon-http'
+import { waddler as waddlerNeonServerless } from 'waddler/neon-serverless'
 import { waddler as waddlerNodePostgres } from 'waddler/node-postgres'
 
 import { getEnvironment } from '@netlify/runtime-utils'
 
 import { MissingDatabaseConnectionError } from './environment.js'
+import { withStreaming } from './streaming.js'
 
 type NeonHttpClient = ReturnType<typeof neon>
 
@@ -168,7 +170,27 @@ export function getDatabase(options: GetDatabaseOptions = {}): DatabaseConnectio
 
     return {
       driver: 'serverless',
-      sql: waddlerNeonHttp({ client: httpClient }),
+      sql: withStreaming(waddlerNeonHttp({ client: httpClient }), {
+        // Not taken from `pool`, which keeps its original credentials after a
+        // rotation.
+        connect: async () => {
+          const client = new NeonClient(readConnectionString())
+          await client.connect()
+
+          return {
+            client,
+            release: async (failure) => {
+              const closed = client.end()
+
+              // `end()` never settles on a connection that has already dropped.
+              if (!failure) {
+                await closed
+              }
+            },
+          }
+        },
+        createSQL: (client, extensions) => waddlerNeonServerless({ client, extensions }),
+      }),
       pool,
       httpClient,
       get connectionString() {
@@ -182,7 +204,19 @@ export function getDatabase(options: GetDatabaseOptions = {}): DatabaseConnectio
 
   return {
     driver: 'server',
-    sql: waddlerNodePostgres({ client: pool }),
+    sql: withStreaming(waddlerNodePostgres({ client: pool }), {
+      connect: async () => {
+        const client = await pool.connect()
+
+        return {
+          client,
+          release: (failure) => {
+            client.release(failure)
+          },
+        }
+      },
+      createSQL: (client, extensions) => waddlerNodePostgres({ client, extensions }),
+    }),
     pool,
     get connectionString() {
       return readConnectionString()
