@@ -1,6 +1,6 @@
+import QueryStream from 'pg-query-stream'
 import type { SQL } from 'waddler'
 import type { WaddlerDriverExtension } from 'waddler/extensions'
-import { queryStream } from 'waddler/extensions/pg-query-stream'
 
 export interface StreamClient {
   on(event: 'error', listener: (error: Error) => void): unknown
@@ -11,6 +11,18 @@ export interface StreamingOptions<Client extends StreamClient> {
   connect: () => Promise<{ client: Client; release: (dropped?: Error) => void | Promise<void> }>
   createSQL: (client: Client, extensions: WaddlerDriverExtension[]) => SQL
 }
+
+// Without a `Promise` in its config, pg-cursor reads `global.Promise`, and Edge
+// Functions have no `global`.
+class PortableQueryStream extends QueryStream {
+  constructor(text: string, values?: unknown[], config?: QueryStream.Config) {
+    const portableConfig = { ...config, Promise }
+
+    super(text, values, portableConfig)
+  }
+}
+
+const queryStream: WaddlerDriverExtension = { name: 'WaddlerPgQueryStream', constructor: PortableQueryStream }
 
 // Waddler can't stream over HTTP, and with a pool it never releases the
 // connection if the caller stops reading early. This gives each stream its own
@@ -60,7 +72,7 @@ export function withStreaming<Client extends StreamClient>(
         })
 
       try {
-        const query = createSQL(client, [queryStream()])<T>``
+        const query = createSQL(client, [queryStream])<T>``
         query.append(template)
         const rows = query.stream()
 

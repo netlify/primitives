@@ -186,6 +186,17 @@ describe('withStreaming', () => {
     expect(stream.cursor.values).toEqual([String(minID), String(maxID)])
   })
 
+  it('streams without a Node.js `global`, as in Edge Functions', async () => {
+    const { sql } = setup()
+    vi.stubGlobal('global', undefined)
+
+    try {
+      expect(await collect(sql<User>`SELECT * FROM users`.stream())).toEqual(USERS)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('does not connect until the rows are read', () => {
     const { connect, sql } = setup()
 
