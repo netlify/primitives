@@ -8,21 +8,30 @@ export interface StreamClient {
 }
 
 export interface StreamingOptions<Client extends StreamClient> {
-  connect: () => Promise<{ client: Client; release: (dropped?: Error) => void | Promise<void> }>
+  connect: () => Promise<{ client: Client; release: (failure?: Error) => void | Promise<void> }>
   createSQL: (client: Client, extensions: WaddlerDriverExtension[]) => SQL
 }
 
-// Without a `Promise` in its config, pg-cursor reads `global.Promise`, and Edge
-// Functions have no `global`.
-class PortableQueryStream extends QueryStream {
-  constructor(text: string, values?: unknown[], config?: QueryStream.Config) {
-    const portableConfig = { ...config, Promise }
+const createQueryStreamExtension = (onError: (error: Error) => void): WaddlerDriverExtension => ({
+  name: 'WaddlerPgQueryStream',
+  constructor: class extends QueryStream {
+    // With `query_timeout` set, both clients report a timeout here first, and the
+    // Neon client throws if this is missing.
+    callback = (error: Error | null) => {
+      if (error) {
+        onError(error)
+      }
+    }
 
-    super(text, values, portableConfig)
-  }
-}
+    constructor(text: string, values?: unknown[], config?: QueryStream.Config) {
+      // Without a `Promise` in its config, pg-cursor reads `global.Promise`, and
+      // Edge Functions have no `global`.
+      const portableConfig = { ...config, Promise }
 
-const queryStream: WaddlerDriverExtension = { name: 'WaddlerPgQueryStream', constructor: PortableQueryStream }
+      super(text, values, portableConfig)
+    }
+  },
+})
 
 // Waddler can't stream over HTTP, and with a pool it never releases the
 // connection if the caller stops reading early. This gives each stream its own
@@ -35,8 +44,8 @@ export function withStreaming<Client extends StreamClient>(
     const template = sql<T>(...args)
 
     // Waddler doesn't export its error class. This matches its message, so that
-    // connection errors look the same as when awaiting the query.
-    const createConnectionError = (cause: unknown) => {
+    // errors look the same as when awaiting the query.
+    const createQueryError = (cause: unknown) => {
       const { sql: query, params } = template.toSQL()
 
       return new Error(`Failed query: ${query}\nparams: ${String(params)}`, { cause })
@@ -44,26 +53,26 @@ export function withStreaming<Client extends StreamClient>(
 
     template.stream = async function* () {
       const { client, release } = await connect().catch((error: unknown) => {
-        throw createConnectionError(error)
+        throw createQueryError(error)
       })
 
-      let dropped: Error | undefined
+      let failure: Error | undefined
       let rejectPending: ((error: Error) => void) | undefined
 
       const onError = (error: Error) => {
-        dropped ??= error
-        rejectPending?.(createConnectionError(dropped))
+        failure ??= error
+        rejectPending?.(createQueryError(failure))
       }
 
       client.on('error', onError)
 
       // pg-query-stream never settles a read or a close if the connection drops,
-      // so both also fail when the client reports an error. `Promise.race` with
+      // so both also fail as soon as an error is reported. `Promise.race` with
       // a single long-lived promise would leak memory on every row.
-      const orDropped = <R>(run: () => Promise<R>) =>
+      const orFailure = <R>(run: () => Promise<R>) =>
         new Promise<R>((resolve, reject) => {
-          if (dropped) {
-            reject(createConnectionError(dropped))
+          if (failure) {
+            reject(createQueryError(failure))
             return
           }
 
@@ -72,25 +81,25 @@ export function withStreaming<Client extends StreamClient>(
         })
 
       try {
-        const query = createSQL(client, [queryStream])<T>``
+        const query = createSQL(client, [createQueryStreamExtension(onError)])<T>``
         query.append(template)
         const rows = query.stream()
 
         try {
-          for (let row = await orDropped(() => rows.next()); !row.done; row = await orDropped(() => rows.next())) {
+          for (let row = await orFailure(() => rows.next()); !row.done; row = await orFailure(() => rows.next())) {
             yield row.value
           }
         } finally {
           // A failure here would replace the original error, or make an early
           // exit throw.
-          await orDropped(() => rows.return()).catch(() => undefined)
+          await orFailure(() => rows.return()).catch(() => undefined)
         }
       } finally {
-        await release(dropped)
+        await release(failure)
 
-        // A dropped client can emit more errors, which would crash the process
+        // A failed client can emit more errors, which would crash the process
         // without a listener.
-        if (!dropped) {
+        if (!failure) {
           client.off('error', onError)
         }
       }

@@ -179,10 +179,12 @@ export function getDatabase(options: GetDatabaseOptions = {}): DatabaseConnectio
 
           return {
             client,
-            // `end()` never settles on a connection that has already dropped.
-            release: async (dropped) => {
-              if (!dropped) {
-                await client.end()
+            release: async (failure) => {
+              const closed = client.end()
+
+              // `end()` never settles on a connection that has already dropped.
+              if (!failure) {
+                await closed
               }
             },
           }
@@ -208,8 +210,8 @@ export function getDatabase(options: GetDatabaseOptions = {}): DatabaseConnectio
 
         return {
           client,
-          release: (dropped) => {
-            client.release(dropped)
+          release: (failure) => {
+            client.release(failure)
           },
         }
       },

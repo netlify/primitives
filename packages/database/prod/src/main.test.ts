@@ -286,7 +286,7 @@ describe('getDatabase', () => {
     expect(mockNeonClient).toHaveBeenCalledExactlyOnceWith(OTHER_CONNECTION_STRING)
   })
 
-  it('does not wait for a dropped serverless connection to close', async () => {
+  it('closes a failed serverless connection without waiting for it', async () => {
     const failure = new Error('Connection terminated unexpectedly')
     const client = Object.assign(new EventEmitter(), {
       connect: vi.fn().mockResolvedValue(undefined),
@@ -310,6 +310,7 @@ describe('getDatabase', () => {
     client.emit('error', failure)
 
     await expect(rows.next()).rejects.toMatchObject({ cause: failure })
+    expect(client.end).toHaveBeenCalledOnce()
   })
 })
 

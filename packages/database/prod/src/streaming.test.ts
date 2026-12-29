@@ -27,6 +27,17 @@ const setup = (client = createClient()) => {
   return { client, connect, release, sql }
 }
 
+interface SubmittedStream {
+  callback: (error: Error | null) => void
+  cursor: { text: string; values: unknown[] }
+}
+
+const getQueryStream = (client: ReturnType<typeof createClient>): SubmittedStream => {
+  const [[stream]] = client.query.mock.calls as unknown as [[SubmittedStream]]
+
+  return stream
+}
+
 const collect = async <T>(rows: AsyncIterable<T>): Promise<T[]> => {
   const result: T[] = []
 
@@ -164,6 +175,38 @@ describe('withStreaming', () => {
     expect(release).toHaveBeenCalledExactlyOnceWith(failure)
   })
 
+  // With `query_timeout` set, both clients wrap the query's `callback`. They call
+  // it with an error on a timeout, and with `null` when the query finishes.
+  it('fails right away when the query times out during a read', async () => {
+    const failure = new Error('Query read timeout')
+    const { client, release, sql } = setup(
+      createClient(() => new Readable({ objectMode: true, read: () => undefined })),
+    )
+
+    const rows = collect(sql`SELECT * FROM users`.stream())
+    await vi.waitFor(() => {
+      expect(client.query).toHaveBeenCalled()
+    })
+    getQueryStream(client).callback(failure)
+
+    await expect(rows).rejects.toMatchObject({
+      message: expect.stringContaining('Failed query: SELECT * FROM users'),
+      cause: failure,
+    })
+    expect(release).toHaveBeenCalledExactlyOnceWith(failure)
+  })
+
+  it('keeps yielding rows after the client reports that the query finished', async () => {
+    const { client, release, sql } = setup()
+    const rows = sql<User>`SELECT * FROM users`.stream()
+
+    await rows.next()
+    getQueryStream(client).callback(null)
+
+    expect(await collect(rows)).toEqual(USERS.slice(1))
+    expect(release).toHaveBeenCalledExactlyOnceWith(undefined)
+  })
+
   it('removes its listener from the client when it finishes', async () => {
     const { client, sql } = setup()
 
@@ -181,7 +224,7 @@ describe('withStreaming', () => {
 
     await collect(query.stream())
 
-    const [[stream]] = client.query.mock.calls as unknown as [[{ cursor: { text: string; values: unknown[] } }]]
+    const stream = getQueryStream(client)
     expect(stream.cursor.text).toBe('SELECT * FROM users WHERE id > $1 AND id < $2')
     expect(stream.cursor.values).toEqual([String(minID), String(maxID)])
   })
